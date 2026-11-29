@@ -1,5 +1,5 @@
 ### Task 03: CMS & Profile BFF Proxy Routes (/api/cms/*)
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
 Create the authenticated Astro SSR BFF proxy endpoints under `apps/web/src/pages/api/cms/` for blog posts (`GET`/`POST` `/api/cms/posts`, `PATCH`/`DELETE` `/api/cms/posts/[slug]`), R2 image uploads (`POST` `/api/cms/images`), and profile view/edit (`GET`/`PATCH` `/api/cms/profile`).

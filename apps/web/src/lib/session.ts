@@ -1,5 +1,5 @@
 import type { AstroCookies } from "astro";
-import { apiFetch, authHeaders, type AdminProfile } from "./api";
+import { apiFetch, authHeaders, proxyJsonResponse, type AdminProfile } from "./api";
 
 export const SESSION_COOKIE_NAME = "apolonsoft_session";
 
@@ -57,4 +57,24 @@ export async function getAuthenticatedProfile(
 	} catch {
 		return null;
 	}
+}
+
+export async function proxyAuthenticatedRequest(
+	locals: App.Locals | undefined,
+	cookies: AstroCookies,
+	upstreamPath: string,
+	init: RequestInit = {},
+): Promise<Response> {
+	const token = getSessionToken(cookies);
+	if (!token) {
+		return new Response(JSON.stringify({ detail: "Unauthorized" }), {
+			status: 401,
+			headers: { "Content-Type": "application/json" },
+		});
+	}
+
+	const headers = new Headers(init.headers);
+	headers.set("Authorization", `Bearer ${token}`);
+	const upstream = await apiFetch(locals, upstreamPath, { ...init, headers });
+	return proxyJsonResponse(upstream);
 }
