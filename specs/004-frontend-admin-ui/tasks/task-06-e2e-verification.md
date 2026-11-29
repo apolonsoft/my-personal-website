@@ -1,5 +1,5 @@
 ### Task 06: End-to-End Local Verification & Walkthrough
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
 Verify the complete frontend + backend flow locally in the `feat/frontend-admin-ui` worktree: run `pytest`, `npm run check --workspace=apps/web`, start `npm run dev`, test onboarding/login, post creation with R2 image upload, profile editing, password reset, and sign-out, and document the results.
