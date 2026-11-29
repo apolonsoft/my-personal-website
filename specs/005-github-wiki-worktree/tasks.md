@@ -23,7 +23,7 @@
 ---
 
 ### Task 2: Generate and commit codebase Wiki pages in `.wiki/`
-- [ ] Pending
+- [x] Completed
 
 - **Full Description**: Inspect the codebase (`apps/api`, `apps/web`, `DESIGN.md`, `package.json`, `.github/workflows/deploy.yml`) and author 8 accurate GitHub Wiki pages in `.wiki/`, then commit them on the `wiki` branch.
 - **Technical Instructions**:
