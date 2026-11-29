@@ -14,6 +14,31 @@ export interface ApiPost {
 	created_at: string;
 }
 
+export interface AdminProfile {
+	id: number;
+	email: string;
+	role: string;
+	full_name: string;
+	headline: string;
+	bio: string;
+	avatar_key: string | null;
+	avatar_url: string;
+	social_links: Record<string, string>;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface ImageUploadResult {
+	id: number;
+	object_key: string;
+	filename: string;
+	content_type: string;
+	size_bytes: number;
+	alt_text: string;
+	url: string;
+	created_at: string;
+}
+
 function getApiBaseUrl(locals?: App.Locals): string {
 	return (
 		locals?.runtime?.env?.API_URL ||
@@ -22,12 +47,21 @@ function getApiBaseUrl(locals?: App.Locals): string {
 	).replace(/\/+$/, "");
 }
 
-function getPublicApiBaseUrl(locals?: App.Locals): string {
-	return (
-		locals?.runtime?.env?.PUBLIC_API_URL ||
-		import.meta.env.PUBLIC_API_URL ||
-		getApiBaseUrl(locals)
-	).replace(/\/+$/, "");
+export function authHeaders(token: string): Record<string, string> {
+	return { Authorization: `Bearer ${token}` };
+}
+
+export async function proxyJsonResponse(res: Response): Promise<Response> {
+	if (res.status === 204) {
+		return new Response(null, { status: 204 });
+	}
+	const body = await res.text();
+	return new Response(body, {
+		status: res.status,
+		headers: {
+			"Content-Type": res.headers.get("Content-Type") || "application/json",
+		},
+	});
 }
 
 export async function apiFetch(
@@ -51,8 +85,14 @@ export function resolveImageUrl(
 	locals: App.Locals | undefined,
 	heroImageUrl: string,
 ): string {
-	if (heroImageUrl.startsWith("/api/")) {
-		return `${getPublicApiBaseUrl(locals)}${heroImageUrl}`;
+	const explicitPublicBase = (
+		locals?.runtime?.env?.PUBLIC_API_URL ||
+		import.meta.env.PUBLIC_API_URL ||
+		""
+	).replace(/\/+$/, "");
+
+	if (heroImageUrl.startsWith("/api/") && explicitPublicBase) {
+		return `${explicitPublicBase}${heroImageUrl}`;
 	}
 	return heroImageUrl;
 }

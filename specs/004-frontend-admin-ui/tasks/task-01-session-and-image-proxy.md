@@ -1,5 +1,5 @@
 ### Task 01: Session Cookie Helpers & Same-Origin R2 Image Proxy
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
 Create SSR session cookie and auth-state helpers in `apps/web/src/lib/session.ts`, add `authHeaders` / `forwardJsonResponse` utilities to `apps/web/src/lib/api.ts`, and add `apps/web/src/pages/api/images/[...key].ts` so R2 images stream same-origin through `apps/web` in both local dev and Cloudflare Workers.
