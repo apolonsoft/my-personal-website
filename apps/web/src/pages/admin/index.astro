@@ -1,0 +1,37 @@
+---
+import Page from "../../layouts/Page.astro";
+import AdminDashboard from "../../components/admin/AdminDashboard";
+import { profile as siteProfile } from "../../constants";
+import { apiFetch, authHeaders, type ApiPost } from "../../lib/api";
+import { getAuthenticatedProfile, getSessionToken } from "../../lib/session";
+
+export const prerender = false;
+
+const currentUser = await getAuthenticatedProfile(Astro.locals, Astro.cookies);
+if (!currentUser) {
+	return Astro.redirect("/login");
+}
+
+const token = getSessionToken(Astro.cookies) ?? "";
+let initialPosts: ApiPost[] = [];
+try {
+	const res = await apiFetch(
+		Astro.locals,
+		"/api/posts?include_drafts=true&limit=100",
+		{ headers: authHeaders(token) },
+	);
+	if (res.ok) {
+		initialPosts = (await res.json()) as ApiPost[];
+	}
+} catch {
+	initialPosts = [];
+}
+---
+
+<Page title={`Admin — ${siteProfile.name}`}>
+	<AdminDashboard
+		initialPosts={initialPosts}
+		initialProfile={currentUser}
+		client:load
+	/>
+</Page>

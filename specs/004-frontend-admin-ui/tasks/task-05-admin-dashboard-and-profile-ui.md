@@ -1,5 +1,5 @@
 ### Task 05: Blog Admin Dashboard & Profile Editor (/admin)
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
 Build the protected `/admin` Astro SSR page and its interactive React workspace (`AdminDashboard.tsx`, `PostEditorModal.tsx`, `ProfileEditor.tsx`) for managing blog posts (create, edit, publish/draft, Markdown preview, R2 hero image upload, delete) and viewing/editing the admin profile and R2 avatar.
