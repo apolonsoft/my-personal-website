@@ -1,5 +1,5 @@
 ### Task 02: Auth BFF Proxy Routes (/api/session/*)
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
 Create the Astro SSR BFF proxy endpoints under `apps/web/src/pages/api/session/` for `login`, `onboarding`, `logout`, `forgot-password`, and `reset-password` so the browser authenticates via `HttpOnly` cookies without ever handling raw JWTs in client-side JS.
