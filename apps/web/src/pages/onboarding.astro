@@ -1,0 +1,17 @@
+---
+import Page from "../layouts/Page.astro";
+import AuthForm from "../components/auth/AuthForm";
+import { profile } from "../constants";
+import { getOnboardingStatus } from "../lib/session";
+
+export const prerender = false;
+
+const initialized = await getOnboardingStatus(Astro.locals);
+if (initialized) {
+	return Astro.redirect("/login");
+}
+---
+
+<Page title={`Admin Setup — ${profile.name}`}>
+	<AuthForm mode="onboarding" client:load />
+</Page>
