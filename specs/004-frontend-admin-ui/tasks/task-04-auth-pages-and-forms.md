@@ -1,5 +1,5 @@
 ### Task 04: Auth & Onboarding Pages (/onboarding, /login, /forgot-password, /reset-password)
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
 Build the reusable `AuthForm.tsx` React island and the four Astro SSR auth pages (`/onboarding`, `/login`, `/forgot-password`, `/reset-password`) styled in the site's `cream-paper` / `studio-ink` editorial aesthetic, without adding any admin/login links to the public header.
