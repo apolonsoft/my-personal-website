@@ -129,3 +129,47 @@ def test_list_posts_ordering_filtering_and_draft_visibility(client: TestClient) 
         "newer-eng",
         "older-design",
     ]
+
+
+def test_list_posts_include_content_false_and_cache_headers(client: TestClient) -> None:
+    """include_content=false omits Markdown content and public vs draft endpoints set Cache-Control."""
+    client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="published-post", title="Published Post", published=True),
+        headers=AUTH_HEADERS,
+    )
+    client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="draft-post", title="Draft Post", published=False),
+        headers=AUTH_HEADERS,
+    )
+
+    # Default list includes content and sets public SWR cache header
+    full_res = client.get("/api/posts")
+    assert full_res.status_code == 200
+    assert full_res.headers["cache-control"] == "public, max-age=0, s-maxage=300, stale-while-revalidate=3600"
+    assert full_res.json()[0]["content"] == "# Hello\n\nThis is markdown content."
+
+    # include_content=false omits content while preserving metadata
+    summary_res = client.get("/api/posts", params={"include_content": "false", "limit": 1})
+    assert summary_res.status_code == 200
+    assert summary_res.headers["cache-control"] == "public, max-age=0, s-maxage=300, stale-while-revalidate=3600"
+    items = summary_res.json()
+    assert len(items) == 1
+    assert items[0]["slug"] == "published-post"
+    assert items[0]["title"] == "Published Post"
+    assert items[0]["content"] == ""
+
+    # Admin draft listing uses private no-store
+    admin_list = client.get("/api/posts", params={"include_drafts": "true"}, headers=AUTH_HEADERS)
+    assert admin_list.status_code == 200
+    assert admin_list.headers["cache-control"] == "private, no-store"
+
+    # Single post public vs draft cache headers
+    pub_detail = client.get("/api/posts/published-post")
+    assert pub_detail.status_code == 200
+    assert pub_detail.headers["cache-control"] == "public, max-age=0, s-maxage=300, stale-while-revalidate=3600"
+
+    draft_detail = client.get("/api/posts/draft-post", headers=AUTH_HEADERS)
+    assert draft_detail.status_code == 200
+    assert draft_detail.headers["cache-control"] == "private, no-store"
