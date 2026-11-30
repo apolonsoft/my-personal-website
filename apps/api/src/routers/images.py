@@ -1,6 +1,7 @@
 """Cloudflare R2 image upload, delivery, and deletion router."""
 
 from datetime import datetime, timezone
+import hashlib
 from pathlib import Path
 import re
 from typing import Annotated, Optional
@@ -136,18 +137,28 @@ async def upload_image(
 @router.get("/{key:path}")
 async def get_image(
     key: str,
+    request: Request,
     storage: Annotated[ImageStorage, Depends(get_storage)],
 ) -> Response:
-    """Stream an image object from R2 with immutable caching headers."""
+    """Stream an image object from R2 with immutable caching headers and ETag support."""
     resolved_key = _validate_object_key(key)
     stored = await storage.get(resolved_key)
     if stored is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
 
+    digest = hashlib.sha256(stored.data).hexdigest()[:16]
+    etag = f'W/"{digest}-{len(stored.data)}"'
+    cache_headers = {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "ETag": etag,
+    }
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=cache_headers)
+
     return Response(
         content=stored.data,
         media_type=stored.content_type,
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        headers=cache_headers,
     )
 
 

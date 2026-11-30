@@ -39,6 +39,14 @@ def test_upload_get_and_delete_image(client: TestClient) -> None:
     assert get_res.content == SAMPLE_PNG
     assert get_res.headers["content-type"] == "image/png"
     assert get_res.headers["cache-control"] == "public, max-age=31536000, immutable"
+    etag = get_res.headers["etag"]
+    assert etag.startswith('W/"')
+
+    # Conditional request returns 304 Not Modified
+    not_modified = client.get("/api/images/blog/hero.png", headers={"If-None-Match": etag})
+    assert not_modified.status_code == 304
+    assert not_modified.headers["etag"] == etag
+    assert not_modified.content == b""
 
     # Delete requires auth
     assert client.delete("/api/images/blog/hero.png").status_code == 401
