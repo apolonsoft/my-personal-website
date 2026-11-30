@@ -1,0 +1,32 @@
+---
+import Page from "../layouts/Page.astro";
+import { profile } from "../constants";
+---
+
+<Page
+	title={`Page not found — ${profile.name}`}
+	description="The page you requested could not be found."
+	noindex
+>
+	<section class="py-20 sm:py-28">
+		<p class="text-sm font-medium text-studio-ink/60">404</p>
+		<h1 class="display mt-3">Page not found.</h1>
+		<p class="lead mt-6 max-w-xl">
+			The page you are looking for does not exist or may have moved.
+		</p>
+		<div class="mt-10 flex flex-wrap gap-4">
+			<a
+				class="inline-flex items-center rounded-lg bg-studio-ink px-6 py-3.5 text-sm font-medium text-white hover:opacity-85"
+				href="/"
+			>
+				Go home
+			</a>
+			<a
+				class="inline-flex items-center rounded-lg border border-studio-ink/25 bg-white px-6 py-3.5 text-sm font-medium hover:bg-studio-ink/5"
+				href="/blog/"
+			>
+				Browse blog
+			</a>
+		</div>
+	</section>
+</Page>
