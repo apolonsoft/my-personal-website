@@ -129,7 +129,7 @@ Execute **strictly one task at a time** inside `/home/ahmad/projects/my-personal
 ---
 
 ### Task 05: End-to-End Performance & SEO Verification & Walkthrough
-- [ ] Pending
+- [x] Completed
 - **Full Description**: Run the full backend and frontend verification suites in `/home/ahmad/projects/my-personal-website-perf-seo`, verify live HTTP responses, headers, redirects, sitemap, robots.txt, JSON-LD, and Chrome DevTools performance trace, confirm `/home/ahmad/projects/my-personal-website` remains completely clean on `main`, and write `walkthrough.md`.
 - **Technical Instructions**:
   1. Run `uv run --project /home/ahmad/projects/my-personal-website-perf-seo/apps/api pytest /home/ahmad/projects/my-personal-website-perf-seo/apps/api/tests -v`.
