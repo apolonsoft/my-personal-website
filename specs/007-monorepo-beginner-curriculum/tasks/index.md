@@ -4,7 +4,7 @@ Master roadmap for building all 16 progressive lessons and Git worktrees in `../
 
 ## Module 1: Foundations & Monorepo Setup
 - [x] [Task 01: Lesson 01 — Monorepo Basics & Course Index](task-01.md)
-- [ ] [Task 02: Lesson 02 — Python Basics & `uv` Setup](task-02.md)
+- [x] [Task 02: Lesson 02 — Python Basics & `uv` Setup](task-02.md)
 
 ## Module 2: Backend with Python, FastAPI & Cloudflare
 - [ ] [Task 03: Lesson 03 — Your First FastAPI Endpoint](task-03.md)
