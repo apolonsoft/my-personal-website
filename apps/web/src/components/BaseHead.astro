@@ -1,27 +1,85 @@
 ---
-import '../styles/global.css';
+import "../styles/global.css";
+import { profile } from "../constants";
+import {
+	DEFAULT_OG_IMAGE,
+	DEFAULT_OG_IMAGE_ALT,
+	serializeJsonLd,
+	toCanonicalUrl,
+} from "../lib/seo";
 
 interface Props {
 	title: string;
 	description: string;
 	image?: string;
+	imageAlt?: string;
 	article?: boolean;
+	noindex?: boolean;
+	pubDate?: Date;
+	updatedDate?: Date;
+	category?: string;
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const { title, description, image, article } = Astro.props;
+const site = Astro.site ?? new URL("https://www.apolonsoft.dev");
+const canonicalURL = toCanonicalUrl(Astro.url.pathname, site);
+const {
+	title,
+	description,
+	image,
+	imageAlt,
+	article = false,
+	noindex = false,
+	pubDate,
+	updatedDate,
+	category,
+	jsonLd,
+} = Astro.props;
+
+const resolvedImage = new URL(image || DEFAULT_OG_IMAGE, site).toString();
+const resolvedImageAlt = image ? imageAlt || title : DEFAULT_OG_IMAGE_ALT;
+const robotsContent = noindex
+	? "noindex, nofollow"
+	: "index, follow, max-image-preview:large, max-snippet:-1";
 ---
+
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="alternate" type="application/rss+xml" title="Blog posts" href="/rss.xml" />
+<link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+<meta name="robots" content={robotsContent} />
 <meta name="generator" content={Astro.generator} />
 <link rel="canonical" href={canonicalURL} />
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta property="og:type" content={article ? 'article' : 'website'} />
+
+<meta property="og:site_name" content={profile.name} />
+<meta property="og:locale" content="en_US" />
+<meta property="og:type" content={article ? "article" : "website"} />
 <meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-{image && <meta property="og:image" content={new URL(image, canonicalURL)} />}
-<meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+<meta property="og:image" content={resolvedImage} />
+<meta property="og:image:alt" content={resolvedImageAlt} />
+{article && pubDate && (
+	<meta property="article:published_time" content={pubDate.toISOString()} />
+)}
+{article && (updatedDate || pubDate) && (
+	<meta
+		property="article:modified_time"
+		content={(updatedDate ?? pubDate)!.toISOString()}
+	/>
+)}
+{article && category && <meta property="article:section" content={category} />}
+{article && <meta property="article:author" content={profile.name} />}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={resolvedImage} />
+<meta name="twitter:image:alt" content={resolvedImageAlt} />
+
+{jsonLd && (
+	<script type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
+)}

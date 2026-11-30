@@ -3,8 +3,10 @@ import Page from "./Page.astro";
 import PostMeta from "../components/PostMeta.astro";
 import Icon from "../components/Icon.astro";
 import { profile } from "../constants";
+import { buildBlogPostingJsonLd } from "../lib/seo";
 
 export interface Props {
+	slug?: string;
 	title: string;
 	description: string;
 	pubDate: Date;
@@ -14,15 +16,32 @@ export interface Props {
 	imageAlt: string;
 }
 
-const { title, description, pubDate, category, heroImage, imageAlt } =
+const { slug, title, description, pubDate, updatedDate, category, heroImage, imageAlt } =
 	Astro.props;
+const site = Astro.site ?? new URL("https://www.apolonsoft.dev");
+const jsonLd = slug
+	? buildBlogPostingJsonLd(site, slug, {
+			title,
+			description,
+			pubDate,
+			updatedDate,
+			category,
+			heroImage,
+			imageAlt,
+		})
+	: undefined;
 ---
 
 <Page
 	title={`${title} — ${profile.name}`}
 	{description}
 	image={heroImage}
+	{imageAlt}
 	article
+	{pubDate}
+	{updatedDate}
+	{category}
+	{jsonLd}
 >
 	<article class="pt-12 sm:pt-20">
 		<header class="mx-auto max-w-[52rem]">

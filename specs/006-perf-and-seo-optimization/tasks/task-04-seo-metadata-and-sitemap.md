@@ -1,6 +1,6 @@
 # Task 04: Technical & On-Page SEO Metadata, Structured Data, Sitemap & 404
 
-- [ ] Pending
+- [x] Completed
 
 ## Full Description
 Add canonical URL normalization and Schema.org JSON-LD builders, upgrade `BaseHead.astro` with full OpenGraph/Twitter/Article/robots tags and a branded `1200x630` fallback `og-default.png`, add dynamic `/sitemap.xml` and `/robots.txt`, mark auth/admin pages `noindex, nofollow`, and add a styled `404.astro` page.

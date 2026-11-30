@@ -3,15 +3,18 @@ import Page from "../../layouts/Page.astro";
 import PostMeta from "../../components/PostMeta.astro";
 import { profile } from "../../constants";
 import { getPosts } from "../../lib/posts";
+import { buildBlogIndexJsonLd } from "../../lib/seo";
 
 export const prerender = false;
 
 const posts = await getPosts(Astro.locals);
 const description =
 	"Notes on building websites, designing interfaces, and the decisions in between.";
+const site = Astro.site ?? new URL("https://www.apolonsoft.dev");
+const blogJsonLd = buildBlogIndexJsonLd(site, description);
 ---
 
-<Page title={`Blog — ${profile.name}`} {description}>
+<Page title={`Blog — ${profile.name}`} {description} jsonLd={blogJsonLd}>
 	<header class="py-16 sm:pt-24 sm:pb-20">
 		<h1 class="display">Blog.</h1>
 		<p class="lead mt-6 max-w-xl">{description}</p>

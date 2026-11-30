@@ -8,20 +8,44 @@ interface Props {
 	title?: string;
 	description?: string;
 	image?: string;
+	imageAlt?: string;
 	article?: boolean;
+	noindex?: boolean;
+	pubDate?: Date;
+	updatedDate?: Date;
+	category?: string;
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
+
 const {
 	title = SITE_TITLE,
 	description = SITE_DESCRIPTION,
 	image,
+	imageAlt,
 	article,
+	noindex,
+	pubDate,
+	updatedDate,
+	category,
+	jsonLd,
 } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en" id="top">
 	<head>
-		<BaseHead {title} {description} {image} {article} />
+		<BaseHead
+			{title}
+			{description}
+			{image}
+			{imageAlt}
+			{article}
+			{noindex}
+			{pubDate}
+			{updatedDate}
+			{category}
+			{jsonLd}
+		/>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">

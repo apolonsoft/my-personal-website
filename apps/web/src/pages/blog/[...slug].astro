@@ -1,7 +1,9 @@
 ---
 import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
+import Page from "../../layouts/Page.astro";
 import BlogPost from "../../layouts/BlogPost.astro";
+import { profile } from "../../constants";
 import { getPostBySlug } from "../../lib/posts";
 
 export const prerender = false;
@@ -10,26 +12,57 @@ const slug = Astro.params.slug ?? "";
 const post = await getPostBySlug(Astro.locals, slug);
 
 if (!post) {
-	return new Response("Not Found", { status: 404 });
+	Astro.response.status = 404;
 }
 
-const rawHtml = await marked.parse(post.body);
-const htmlContent = sanitizeHtml(rawHtml, {
-	allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-		"img",
-		"h1",
-		"h2",
-		"pre",
-		"code",
-	]),
-	allowedAttributes: {
-		...sanitizeHtml.defaults.allowedAttributes,
-		img: ["src", "alt", "title", "width", "height", "loading"],
-		a: ["href", "name", "target", "rel"],
-	},
-});
+const htmlContent = post
+	? sanitizeHtml(await marked.parse(post.body), {
+			allowedTags: sanitizeHtml.defaults.allowedTags.concat([
+				"img",
+				"h1",
+				"h2",
+				"pre",
+				"code",
+			]),
+			allowedAttributes: {
+				...sanitizeHtml.defaults.allowedAttributes,
+				img: ["src", "alt", "title", "width", "height", "loading"],
+				a: ["href", "name", "target", "rel"],
+			},
+		})
+	: "";
 ---
 
-<BlogPost {...post.data}>
-	<Fragment set:html={htmlContent} />
-</BlogPost>
+{post ? (
+	<BlogPost slug={post.id} {...post.data}>
+		<Fragment set:html={htmlContent} />
+	</BlogPost>
+) : (
+	<Page
+		title={`Post not found — ${profile.name}`}
+		description="The requested blog post could not be found."
+		noindex
+	>
+		<section class="py-20 sm:py-28">
+			<p class="text-sm font-medium text-studio-ink/60">404</p>
+			<h1 class="display mt-3">Post not found.</h1>
+			<p class="lead mt-6 max-w-xl">
+				The article you are looking for may have been moved or removed.
+			</p>
+			<div class="mt-10 flex flex-wrap gap-4">
+				<a
+					class="inline-flex items-center rounded-lg bg-studio-ink px-6 py-3.5 text-sm font-medium text-white hover:opacity-85"
+					href="/blog/"
+				>
+					Browse all posts
+				</a>
+				<a
+					class="inline-flex items-center rounded-lg border border-studio-ink/25 bg-white px-6 py-3.5 text-sm font-medium hover:bg-studio-ink/5"
+					href="/"
+				>
+					Go home
+				</a>
+			</div>
+		</section>
+	</Page>
+)}

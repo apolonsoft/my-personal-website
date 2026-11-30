@@ -5,13 +5,16 @@ import PostMeta from "../components/PostMeta.astro";
 import Skills from "../components/Skills.astro";
 import { profile } from "../constants";
 import { getPosts } from "../lib/posts";
+import { buildHomeJsonLd } from "../lib/seo";
 
 export const prerender = false;
 
 const recentPosts = await getPosts(Astro.locals, { limit: 2 });
+const site = Astro.site ?? new URL("https://www.apolonsoft.dev");
+const homeJsonLd = buildHomeJsonLd(site);
 ---
 
-<Page>
+<Page jsonLd={homeJsonLd}>
 	<section aria-labelledby="intro" class="pt-16 sm:pt-24">
 		<h1 id="intro" class="display">
 			Developers by trade.
