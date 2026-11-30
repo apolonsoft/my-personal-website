@@ -2,13 +2,13 @@
 import Page from "../layouts/Page.astro";
 import Icon from "../components/Icon.astro";
 import PostMeta from "../components/PostMeta.astro";
-import Skills from "../components/Skills";
+import Skills from "../components/Skills.astro";
 import { profile } from "../constants";
 import { getPosts } from "../lib/posts";
 
 export const prerender = false;
 
-const recentPosts = (await getPosts(Astro.locals)).slice(0, 2);
+const recentPosts = await getPosts(Astro.locals, { limit: 2 });
 ---
 
 <Page>
@@ -53,8 +53,9 @@ const recentPosts = (await getPosts(Astro.locals)).slice(0, 2);
 							src={data.heroImage}
 							width="1280"
 							height="720"
-							alt=""
+							alt={data.imageAlt}
 							loading="lazy"
+							decoding="async"
 						/>
 						<div class="mt-4">
 							<PostMeta

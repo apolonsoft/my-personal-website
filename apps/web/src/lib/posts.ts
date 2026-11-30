@@ -32,9 +32,22 @@ function mapApiPost(locals: App.Locals | undefined, post: ApiPost): BlogPostItem
 	};
 }
 
-export async function getPosts(locals?: App.Locals): Promise<BlogPostItem[]> {
+export interface GetPostsOptions {
+	limit?: number;
+	includeContent?: boolean;
+}
+
+export async function getPosts(
+	locals?: App.Locals,
+	options: GetPostsOptions = {},
+): Promise<BlogPostItem[]> {
 	try {
-		const res = await apiFetch(locals, "/api/posts");
+		const params = new URLSearchParams();
+		params.set("include_content", options.includeContent ? "true" : "false");
+		if (options.limit !== undefined) {
+			params.set("limit", String(options.limit));
+		}
+		const res = await apiFetch(locals, `/api/posts?${params.toString()}`);
 		if (!res.ok) {
 			console.error(`Failed to fetch posts from API: ${res.status}`);
 			return [];
