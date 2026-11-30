@@ -32,7 +32,7 @@ Execute **strictly one task at a time** inside `/home/ahmad/projects/my-personal
 ---
 
 ### Task 02: Cloudflare Edge SWR Caching, Trailing-Slash Middleware & Instant CMS Purge
-- [ ] Pending
+- [x] Completed
 - **Full Description**: Implement Cloudflare `caches.default` SWR caching for public SSR pages and proxied R2 images, enforce canonical trailing slashes (`301`) on public `/blog*` HTML routes without breaking `/api/*` endpoints, set `private, no-store` on auth/admin routes, and purge edge cache keys immediately on CMS mutations.
 - **Technical Instructions**:
   1. Create `apps/web/src/lib/cache.ts` with `PUBLIC_SWR_CACHE_CONTROL`, `isCacheablePublicPath`, `buildEdgeCacheKey` (stripping tracking query params), `matchEdgeCache`, `putEdgeCache` (via `waitUntil`), and `purgePublicCache`.
