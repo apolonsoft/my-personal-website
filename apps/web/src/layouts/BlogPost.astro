@@ -50,6 +50,8 @@ const { title, description, pubDate, category, heroImage, imageAlt } =
 			height="640"
 			src={heroImage}
 			alt={imageAlt}
+			fetchpriority="high"
+			decoding="async"
 		/>
 		<div class="article-body mx-auto mt-10 max-w-[42rem] sm:mt-16">
 			<slot />

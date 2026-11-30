@@ -13,10 +13,8 @@
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "12.6.12",
-		"@astrojs/mdx": "4.3.13",
 		"@astrojs/react": "^4.4.2",
 		"@astrojs/rss": "4.0.14",
-		"@astrojs/sitemap": "3.6.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",

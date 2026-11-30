@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import type { AdminProfile, ApiPost } from "../../lib/api";
-import PostEditorModal from "./PostEditorModal";
 import ProfileEditor from "./ProfileEditor";
+
+const PostEditorModal = lazy(() => import("./PostEditorModal"));
 
 interface AdminDashboardProps {
 	initialPosts: ApiPost[];
@@ -195,11 +196,19 @@ export default function AdminDashboard({
 			</div>
 
 			{editingPost !== undefined && (
-				<PostEditorModal
-					post={editingPost}
-					onClose={() => setEditingPost(undefined)}
-					onSaved={handlePostSaved}
-				/>
+				<Suspense
+					fallback={
+						<div className="fixed inset-0 z-50 flex items-center justify-center bg-studio-ink/40 p-4 text-sm font-medium text-white">
+							Loading editor…
+						</div>
+					}
+				>
+					<PostEditorModal
+						post={editingPost}
+						onClose={() => setEditingPost(undefined)}
+						onSaved={handlePostSaved}
+					/>
+				</Suspense>
 			)}
 		</div>
 	);

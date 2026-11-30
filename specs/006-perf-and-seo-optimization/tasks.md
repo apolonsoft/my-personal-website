@@ -63,7 +63,7 @@ Execute **strictly one task at a time** inside `/home/ahmad/projects/my-personal
 ---
 
 ### Task 03: Critical Rendering Path, Bundle Reduction & Unused Asset Cleanup
-- [ ] Pending
+- [x] Completed
 - **Full Description**: Eliminate render-blocking CSS, enable hover link prefetching, use `include_content=false` and `limit=2` on list/home queries, replace static `Skills.tsx` with `Skills.astro`, optimize image `fetchpriority`/`loading`/`decoding` attributes, lazy-load `PostEditorModal` on `/admin`, and remove verified unused starter packages/assets.
 - **Technical Instructions**:
   1. Bootstrap workspace deps in `/home/ahmad/projects/my-personal-website-perf-seo` (`npm ci`) if `node_modules` is absent, then remove `@astrojs/mdx` and `@astrojs/sitemap` from `apps/web/package.json` and update `package-lock.json`.
