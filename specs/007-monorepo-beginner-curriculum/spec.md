@@ -5,12 +5,12 @@ Teach an absolute beginner (new to Python, Cloudflare, Astro/React, and CSS) how
 
 ## User Stories
 1. **As an absolute beginner**, I want every lesson to explain concepts in plain English with everyday analogies and zero unexplained jargon, so I can read and absorb each lesson in 5 minutes or less.
-2. **As a hands-on learner**, I want each lesson to live in its own Git worktree containing only the code built up to that point, so I can run the code without being overwhelmed by the finished repository.
+2. **As a hands-on learner**, I want each lesson to live in its own Git worktree branched from `main`, adding `lessons/XX-<slug>.md`, so I can open a Pull Request and merge each lesson cleanly into `main`.
 3. **As a self-paced student**, I want a quick 1-minute "Try It Yourself" check at the end of every lesson so I can verify my understanding immediately.
 4. **As the repository owner**, I want all lesson worktrees stored in a sibling folder (`../my-personal-website-lessons/`) so `my-personal-website` (`main`) stays completely clean.
 
 ## Answered Clarifications
-1. **Worktree contents**: Progressive build from scratch (orphan branch for Lesson 01, then each lesson branches from the previous one).
+1. **Worktree & PR workflow**: Every lesson worktree branches from `main` and adds `lessons/XX-<slug>.md` (explaining that step of the repo with runnable Try-It checks on the real code), so all 16 PRs can be opened and merged cleanly into `main` with zero conflicts.
 2. **Worktree location**: Sibling folder outside the repo (`/home/ahmad/projects/my-personal-website-lessons/lesson-XX-<slug>/`).
 3. **Curriculum scope**: Full monorepo journey (16 short lessons covering Monorepo basics, Python/FastAPI/D1/R2/Auth/Email, Astro/CSS/React/Service Bindings, SEO/Caching, and CI/CD).
 4. **Language & teaching style**: English, with a quick 1-minute "Try It Yourself" check at the end of every lesson.

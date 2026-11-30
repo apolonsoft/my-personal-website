@@ -2,16 +2,15 @@
 
 ## Architecture Overview
 - **Git Branch Topology**:
-  - `lesson/01-monorepo-basics` is created as an **orphan branch** via `git worktree add --orphan -b lesson/01-monorepo-basics ../my-personal-website-lessons/lesson-01-monorepo-basics`.
-  - Each subsequent lesson `lesson/NN-<slug>` is created via `git worktree add -b lesson/NN-<slug> ../my-personal-website-lessons/lesson-NN-<slug> lesson/(NN-1)-<prev-slug>`.
+  - Every lesson `lesson/NN-<slug>` branches directly from `main` via `git worktree add -b lesson/NN-<slug> ../my-personal-website-lessons/lesson-NN-<slug> main`.
+  - Each lesson adds `lessons/NN-<slug>.md` (and Lesson 01 also adds `lessons/README.md`), so any lesson branch can be opened as a GitHub Pull Request and merged into `main` with zero conflicts.
 - **Directory Layout**:
   - Sibling directory: `/home/ahmad/projects/my-personal-website-lessons/`
   - Master index: `/home/ahmad/projects/my-personal-website-lessons/README.md`
   - Worktrees: `lesson-01-monorepo-basics` through `lesson-16-cicd-and-deploy`
 - **Inside Each Worktree**:
-  - `LESSON.md` (current lesson guide, ≤ 750 words)
-  - `lessons/NN-<slug>.md` (cumulative archive of all lessons up to `NN`)
-  - Progressive source & configuration files matching the real monorepo stack (`apps/api` Python 3.12 + FastAPI + SQLModel + Alembic + Cloudflare Workers/D1/R2/Email; `apps/web` Astro 5 + React 19 + Tailwind CSS v4 + Cloudflare Service Bindings; `.github/workflows/deploy.yml`).
+  - Full `main` repository code (so every "Try It Yourself" check runs against the real app)
+  - `lessons/NN-<slug>.md` (≤ 750-word beginner guide for that lesson)
 
 ## Curriculum Breakdown (16 Tasks)
 1. **Task 01**: Lesson 01 — Monorepo Basics (`lesson/01-monorepo-basics`) + sibling `README.md`
