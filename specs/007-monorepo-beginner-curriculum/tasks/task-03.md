@@ -1,34 +1,28 @@
 ### Task 03: Lesson 03 — Your First FastAPI Endpoint
 
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
-Branch from `lesson/02-python-and-uv` into `lesson/03-first-fastapi-endpoint` and teach HTTP APIs, `GET` requests, JSON responses, FastAPI routers, and automated testing with `pytest`.
+Create the `lesson/03-first-fastapi-endpoint` worktree branched from `main` and add `lessons/03-first-fastapi-endpoint.md` teaching HTTP APIs, `GET` requests, JSON responses, FastAPI routers (`/api/health`), and automated testing with `pytest` in ≤ 5 minutes.
 
 #### Technical Instructions
-1. Create worktree `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint` on branch `lesson/03-first-fastapi-endpoint` from `lesson/02-python-and-uv`.
-2. Add `apps/api/src/main.py`, `apps/api/src/routers/__init__.py`, `apps/api/src/routers/health.py`, and `apps/api/tests/test_health.py`.
-3. Write `LESSON.md` and `lessons/03-first-fastapi-endpoint.md` (≤ 750 words).
-4. Run `pytest` to verify the `/api/health` endpoint passes, then commit.
+1. Create worktree `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint` on branch `lesson/03-first-fastapi-endpoint` from `main`.
+2. Write `lessons/03-first-fastapi-endpoint.md` (≤ 750 words, with a 1-minute "Try It Yourself" check running `uv run pytest tests/test_health.py -v`).
+3. Commit `lessons/03-first-fastapi-endpoint.md` on `lesson/03-first-fastapi-endpoint`.
 
 #### Files Touched
-- `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/apps/api/src/main.py` (Created)
-- `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/apps/api/src/routers/__init__.py` (Created)
-- `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/apps/api/src/routers/health.py` (Created)
-- `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/apps/api/tests/test_health.py` (Created)
-- `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/LESSON.md` (Modified)
 - `../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/lessons/03-first-fastapi-endpoint.md` (Created)
 
 #### Verification Strategy
 ```bash
-wc -w ../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/LESSON.md && cd ../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/apps/api && uv run pytest -v
+git worktree list && wc -w ../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/lessons/03-first-fastapi-endpoint.md && git diff --stat main...lesson/03-first-fastapi-endpoint && cd ../my-personal-website-lessons/lesson-03-first-fastapi-endpoint/apps/api && uv run pytest tests/test_health.py -v
 ```
 
 #### Prepared Git Commit
 ```text
-docs(lesson-03): add first FastAPI endpoint and pytest lesson worktree
+docs(lesson-03): add first FastAPI endpoint and pytest lesson
 
-- Add FastAPI app, /api/health router, and pytest health test
-- Write <= 5-minute Lesson 03 guide on HTTP APIs, JSON, and FastAPI
-- Verified pytest passes and word count <= 750
+- Write <= 5-minute Lesson 03 guide on HTTP GET, JSON, FastAPI routers, and pytest
+- Branch lesson/03-first-fastapi-endpoint from main for clean PR merging
+- Verified worktree, PR diff vs main, word count <= 750, and pytest health test
 ```
