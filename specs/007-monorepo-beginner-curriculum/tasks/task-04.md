@@ -1,32 +1,28 @@
 ### Task 04: Lesson 04 — Running Python on Cloudflare Workers
 
-- [ ] Pending
+- [x] Completed
 
 #### Full Description
-Branch from `lesson/03-first-fastapi-endpoint` into `lesson/04-cloudflare-python-workers` and explain Cloudflare Workers, edge computing, `wrangler.jsonc`, and how the ASGI bridge lets FastAPI run on Cloudflare.
+Create the `lesson/04-cloudflare-python-workers` worktree branched from `main` and add `lessons/04-cloudflare-python-workers.md` explaining Cloudflare Workers, edge computing, `wrangler.jsonc`, `WorkerEntrypoint`, and the `asgi.fetch()` bridge to FastAPI in ≤ 5 minutes.
 
 #### Technical Instructions
-1. Create worktree `../my-personal-website-lessons/lesson-04-cloudflare-python-workers` from `lesson/03-first-fastapi-endpoint`.
-2. Add `apps/api/wrangler.jsonc` (minimal Python Worker config) and update `apps/api/src/main.py` with the `Default(WorkerEntrypoint)` ASGI bridge.
-3. Write `LESSON.md` and `lessons/04-cloudflare-python-workers.md` (≤ 750 words).
-4. Verify `pytest` still passes and commit.
+1. Create worktree `../my-personal-website-lessons/lesson-04-cloudflare-python-workers` on branch `lesson/04-cloudflare-python-workers` from `main`.
+2. Write `lessons/04-cloudflare-python-workers.md` (≤ 750 words, with a 1-minute "Try It Yourself" check inspecting `wrangler.jsonc` and `src/main.py`).
+3. Commit `lessons/04-cloudflare-python-workers.md` on `lesson/04-cloudflare-python-workers`.
 
 #### Files Touched
-- `../my-personal-website-lessons/lesson-04-cloudflare-python-workers/apps/api/wrangler.jsonc` (Created)
-- `../my-personal-website-lessons/lesson-04-cloudflare-python-workers/apps/api/src/main.py` (Modified)
-- `../my-personal-website-lessons/lesson-04-cloudflare-python-workers/LESSON.md` (Modified)
 - `../my-personal-website-lessons/lesson-04-cloudflare-python-workers/lessons/04-cloudflare-python-workers.md` (Created)
 
 #### Verification Strategy
 ```bash
-wc -w ../my-personal-website-lessons/lesson-04-cloudflare-python-workers/LESSON.md && cd ../my-personal-website-lessons/lesson-04-cloudflare-python-workers/apps/api && uv run pytest -v
+git worktree list && wc -w ../my-personal-website-lessons/lesson-04-cloudflare-python-workers/lessons/04-cloudflare-python-workers.md && git diff --stat main...lesson/04-cloudflare-python-workers
 ```
 
 #### Prepared Git Commit
 ```text
-docs(lesson-04): add Cloudflare Python Workers lesson worktree
+docs(lesson-04): add Cloudflare Python Workers lesson
 
-- Add wrangler.jsonc and WorkerEntrypoint ASGI adapter to main.py
-- Write <= 5-minute Lesson 04 guide explaining Cloudflare Workers
-- Verified pytest passes and word count <= 750
+- Write <= 5-minute Lesson 04 guide explaining edge Workers, wrangler.jsonc, and asgi.fetch
+- Branch lesson/04-cloudflare-python-workers from main for clean PR merging
+- Verified worktree, PR diff vs main, and word count <= 750
 ```
