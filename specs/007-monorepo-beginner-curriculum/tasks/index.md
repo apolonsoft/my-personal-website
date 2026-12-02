@@ -8,7 +8,7 @@ Master roadmap for building all 16 progressive lessons and Git worktrees in `../
 
 ## Module 2: Backend with Python, FastAPI & Cloudflare
 - [x] [Task 03: Lesson 03 — Your First FastAPI Endpoint](task-03.md)
-- [ ] [Task 04: Lesson 04 — Running Python on Cloudflare Workers](task-04.md)
+- [x] [Task 04: Lesson 04 — Running Python on Cloudflare Workers](task-04.md)
 - [ ] [Task 05: Lesson 05 — Databases with SQLModel & Cloudflare D1](task-05.md)
 - [ ] [Task 06: Lesson 06 — Database Migrations (Alembic to D1)](task-06.md)
 - [ ] [Task 07: Lesson 07 — Building Blog CRUD Endpoints](task-07.md)
