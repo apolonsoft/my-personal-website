@@ -1,6 +1,6 @@
 ### Task 05: Engagement API router
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Expose `POST /api/posts/{slug}/engagement/view` and `PUT /api/posts/{slug}/engagement/vote`, and register the router in the app.
