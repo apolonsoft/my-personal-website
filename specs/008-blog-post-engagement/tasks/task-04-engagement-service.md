@@ -1,6 +1,6 @@
 ### Task 04: Engagement service module
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Implement the engagement rules as plain functions in `apps/api/src/engagement.py`, unit-tested against in-memory SQLite. No HTTP.
