@@ -1,6 +1,6 @@
 ### Task 01: Refactor — derive post list projection from `PostRead`
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 `list_posts` (`include_content=false` branch) in `apps/api/src/routers/posts.py` hand-lists every `PostRead` field twice: once in `select(Post.id, …)` and again in `PostRead(id=row.id, …)`. Task 02 adds three counter fields; without this refactor both lists must be edited and can silently drift. Scope: **zero functional change** — same SQL columns, same response.

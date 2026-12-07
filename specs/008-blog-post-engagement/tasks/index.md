@@ -6,7 +6,7 @@
 Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 
 ## Backend (`apps/api`)
-- [ ] **Task 01**: [Refactor — derive post list projection from `PostRead`](./task-01-refactor-post-list-projection.md) *(zero functional change)*
+- [x] **Task 01**: [Refactor — derive post list projection from `PostRead`](./task-01-refactor-post-list-projection.md) *(zero functional change)*
 - [ ] **Task 02**: [Engagement models & schemas](./task-02-engagement-models.md)
 - [ ] **Task 03**: [Migration `0003_post_engagement` (Alembic + D1 SQL)](./task-03-engagement-migration.md)
 - [ ] **Task 04**: [Engagement service module](./task-04-engagement-service.md)
