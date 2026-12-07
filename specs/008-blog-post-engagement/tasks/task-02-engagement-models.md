@@ -1,6 +1,6 @@
 ### Task 02: Engagement models & schemas
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Add counter columns to `Post`, the `PostView` / `PostVote` tables, counter fields on `PostRead`, and the request/response schemas for engagement endpoints. No routes yet.
