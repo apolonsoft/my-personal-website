@@ -22,6 +22,9 @@ router = APIRouter(prefix="/api/posts", tags=["posts"])
 _optional_bearer = HTTPBearer(auto_error=False)
 PUBLIC_SWR_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600"
 PRIVATE_NO_STORE = "private, no-store"
+_LIST_FIELDS: tuple[str, ...] = tuple(
+    name for name in PostRead.model_fields if name != "content"
+)
 
 
 def _resolve_hero_image_url(
@@ -82,20 +85,7 @@ async def list_posts(
     )
 
     if not include_content:
-        statement = select(
-            Post.id,
-            Post.slug,
-            Post.title,
-            Post.description,
-            Post.category,
-            Post.hero_image_key,
-            Post.hero_image_url,
-            Post.image_alt,
-            Post.published,
-            Post.pub_date,
-            Post.updated_date,
-            Post.created_at,
-        )
+        statement = select(*(getattr(Post, name) for name in _LIST_FIELDS))
         if not include_drafts:
             statement = statement.where(Post.published == True)  # noqa: E712
         if category is not None:
@@ -104,21 +94,7 @@ async def list_posts(
         statement = statement.order_by(Post.pub_date.desc()).offset(offset).limit(limit)
         rows = session.exec(statement).all()
         return [
-            PostRead(
-                id=row.id,
-                slug=row.slug,
-                title=row.title,
-                description=row.description,
-                content="",
-                category=row.category,
-                hero_image_key=row.hero_image_key,
-                hero_image_url=row.hero_image_url,
-                image_alt=row.image_alt,
-                published=row.published,
-                pub_date=row.pub_date,
-                updated_date=row.updated_date,
-                created_at=row.created_at,
-            )
+            PostRead(content="", **{name: getattr(row, name) for name in _LIST_FIELDS})
             for row in rows
         ]
 
