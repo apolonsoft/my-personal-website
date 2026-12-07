@@ -2,10 +2,10 @@
 
 from datetime import datetime, timezone
 import re
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import field_validator
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, SQLModel, UniqueConstraint
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -51,6 +51,40 @@ class Post(SQLModel, table=True):
     pub_date: datetime = Field(index=True)
     updated_date: Optional[datetime] = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
+    view_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    like_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    dislike_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+
+
+class PostView(SQLModel, table=True):
+    """Daily unique view record for a blog post."""
+
+    __tablename__ = "post_views"
+    __table_args__ = (
+        UniqueConstraint("post_id", "visitor_hash", "view_date", name="uq_post_views_visitor_day"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="posts.id", index=True)
+    visitor_hash: str = Field(max_length=64)
+    view_date: str = Field(max_length=10)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class PostVote(SQLModel, table=True):
+    """Per-visitor like/dislike vote for a blog post."""
+
+    __tablename__ = "post_votes"
+    __table_args__ = (
+        UniqueConstraint("post_id", "visitor_hash", name="uq_post_votes_visitor"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="posts.id", index=True)
+    visitor_hash: str = Field(max_length=64)
+    value: int
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
 
 
 class PostCreate(SQLModel):
@@ -117,6 +151,27 @@ class PostRead(SQLModel):
     pub_date: datetime
     updated_date: Optional[datetime]
     created_at: datetime
+    view_count: int = 0
+    like_count: int = 0
+    dislike_count: int = 0
+
+
+VoteValue = Literal["like", "dislike"]
+
+
+class VoteRequest(SQLModel):
+    """Payload for setting or clearing a visitor's vote on a post."""
+
+    vote: Optional[VoteValue] = None
+
+
+class EngagementRead(SQLModel):
+    """Public engagement counts and caller's current vote for a post."""
+
+    view_count: int
+    like_count: int
+    dislike_count: int
+    my_vote: Optional[VoteValue] = None
 
 
 class ImageAssetRead(SQLModel):

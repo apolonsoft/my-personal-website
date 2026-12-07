@@ -173,3 +173,27 @@ def test_list_posts_include_content_false_and_cache_headers(client: TestClient) 
     draft_detail = client.get("/api/posts/draft-post", headers=AUTH_HEADERS)
     assert draft_detail.status_code == 200
     assert draft_detail.headers["cache-control"] == "private, no-store"
+
+
+def test_post_engagement_counters_default_to_zero(client: TestClient) -> None:
+    """Newly created posts expose zero engagement counters on detail and summary list."""
+    create_res = client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="counter-post", title="Counter Post"),
+        headers=AUTH_HEADERS,
+    )
+    assert create_res.status_code == 201
+
+    detail = client.get("/api/posts/counter-post")
+    assert detail.status_code == 200
+    detail_body = detail.json()
+    assert detail_body["view_count"] == 0
+    assert detail_body["like_count"] == 0
+    assert detail_body["dislike_count"] == 0
+
+    summary = client.get("/api/posts", params={"include_content": "false"})
+    assert summary.status_code == 200
+    item = summary.json()[0]
+    assert item["view_count"] == 0
+    assert item["like_count"] == 0
+    assert item["dislike_count"] == 0
