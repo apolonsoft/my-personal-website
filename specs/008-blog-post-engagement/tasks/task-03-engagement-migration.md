@@ -1,6 +1,6 @@
 ### Task 03: Migration `0003_post_engagement` (Alembic + D1 SQL)
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create the Alembic revision for Task 02's schema and export it to a Wrangler D1 migration.
