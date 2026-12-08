@@ -1,6 +1,6 @@
 ### Task 12: `PostMeta` optional stats
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Let `apps/web/src/components/PostMeta.astro` optionally render static counts after the date.
