@@ -1,6 +1,6 @@
 ### Task 09: Visitor ID cookie helper
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/lib/visitor.ts` that reads or issues the anonymous visitor cookie.
