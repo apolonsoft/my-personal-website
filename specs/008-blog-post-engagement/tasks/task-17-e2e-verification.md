@@ -1,6 +1,6 @@
 ### Task 17: End-to-end local verification
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Verify the whole feature against the real local stack (Python Worker + local D1 + Astro dev), especially the D1 dialect paths that pytest's SQLite can't prove.

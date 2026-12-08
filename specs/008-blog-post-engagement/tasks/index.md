@@ -26,7 +26,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 16**: [Read-only counts in admin editor](./task-16-web-admin-editor-counts.md)
 
 ## Verification
-- [ ] **Task 17**: [End-to-end local verification](./task-17-e2e-verification.md)
+- [x] **Task 17**: [End-to-end local verification](./task-17-e2e-verification.md)
 
 ## Shared Verification Commands
 - API tests: `cd apps/api && uv run pytest -q`
