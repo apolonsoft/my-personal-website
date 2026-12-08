@@ -1,6 +1,6 @@
 ### Task 13: Counts on `/blog/` list cards
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Pass `stats` to `PostMeta` on each card in `apps/web/src/pages/blog/index.astro`.
