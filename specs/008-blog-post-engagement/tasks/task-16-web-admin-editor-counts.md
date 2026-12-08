@@ -1,6 +1,6 @@
 ### Task 16: Read-only counts in admin editor
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Show views / likes / dislikes in `apps/web/src/components/admin/PostEditorModal.tsx` when editing an existing post.
