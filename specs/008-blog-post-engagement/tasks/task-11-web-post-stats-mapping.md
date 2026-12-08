@@ -1,6 +1,6 @@
 ### Task 11: Map counts into blog post data
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Expose counters on `BlogPostData` in `apps/web/src/lib/posts.ts`.

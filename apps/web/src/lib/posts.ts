@@ -1,4 +1,5 @@
 import { apiFetch, resolveImageUrl, type ApiPost } from "./api";
+import type { EngagementStats } from "./engagement";
 
 export interface BlogPostData {
 	title: string;
@@ -8,6 +9,7 @@ export interface BlogPostData {
 	category: string;
 	heroImage: string;
 	imageAlt: string;
+	stats: EngagementStats;
 }
 
 export interface BlogPostItem {
@@ -27,6 +29,11 @@ function mapApiPost(locals: App.Locals | undefined, post: ApiPost): BlogPostItem
 			category: post.category,
 			heroImage: resolveImageUrl(locals, post.hero_image_url),
 			imageAlt: post.image_alt,
+			stats: {
+				views: post.view_count ?? 0,
+				likes: post.like_count ?? 0,
+				dislikes: post.dislike_count ?? 0,
+			},
 		},
 		body: post.content,
 	};
