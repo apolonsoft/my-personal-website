@@ -1,6 +1,6 @@
 ### Task 07: API types for counts & engagement
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Mirror the API changes in `apps/web/src/lib/api.ts` types.
