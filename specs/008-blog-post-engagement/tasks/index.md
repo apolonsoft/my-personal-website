@@ -14,7 +14,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 06**: [Delete engagement rows with their post](./task-06-delete-post-engagement.md)
 
 ## Frontend (`apps/web`)
-- [ ] **Task 07**: [API types for counts & engagement](./task-07-web-api-types.md)
+- [x] **Task 07**: [API types for counts & engagement](./task-07-web-api-types.md)
 - [ ] **Task 08**: [Shared engagement helpers](./task-08-web-engagement-helpers.md)
 - [ ] **Task 09**: [Visitor ID cookie helper](./task-09-web-visitor-cookie.md)
 - [ ] **Task 10**: [Engagement proxy route](./task-10-web-engagement-route.md)
