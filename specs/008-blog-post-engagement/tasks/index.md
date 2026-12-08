@@ -11,7 +11,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 03**: [Migration `0003_post_engagement` (Alembic + D1 SQL)](./task-03-engagement-migration.md)
 - [x] **Task 04**: [Engagement service module](./task-04-engagement-service.md)
 - [x] **Task 05**: [Engagement API router](./task-05-engagement-router.md)
-- [ ] **Task 06**: [Delete engagement rows with their post](./task-06-delete-post-engagement.md)
+- [x] **Task 06**: [Delete engagement rows with their post](./task-06-delete-post-engagement.md)
 
 ## Frontend (`apps/web`)
 - [ ] **Task 07**: [API types for counts & engagement](./task-07-web-api-types.md)

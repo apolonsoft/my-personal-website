@@ -4,6 +4,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import delete
 from sqlmodel import Session, select
 
 from auth import is_admin_authenticated, require_admin
@@ -15,6 +16,8 @@ from models import (
     PostCreate,
     PostRead,
     PostUpdate,
+    PostView,
+    PostVote,
     utcnow,
 )
 
@@ -217,6 +220,8 @@ async def delete_post(
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
 
+    session.execute(delete(PostView).where(PostView.post_id == post.id))
+    session.execute(delete(PostVote).where(PostVote.post_id == post.id))
     session.delete(post)
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

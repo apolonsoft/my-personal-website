@@ -1,6 +1,6 @@
 ### Task 06: Delete engagement rows with their post
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Make `delete_post` remove the post's `post_views` and `post_votes` rows before deleting the post.

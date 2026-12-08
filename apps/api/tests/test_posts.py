@@ -1,6 +1,12 @@
 """Integration tests for the Blog Posts CRUD endpoints."""
 
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlmodel import Session, select
+
+from models import PostView, PostVote
 
 AUTH_HEADERS = {"Authorization": "Bearer test-admin-token"}
 
@@ -197,3 +203,42 @@ def test_post_engagement_counters_default_to_zero(client: TestClient) -> None:
     assert item["view_count"] == 0
     assert item["like_count"] == 0
     assert item["dislike_count"] == 0
+
+
+def test_delete_post_removes_engagement_rows_with_fk_enabled(
+    client: TestClient,
+    session: Session,
+) -> None:
+    """Deleting a post removes its post_views and post_votes even under FK enforcement."""
+    session.execute(text("PRAGMA foreign_keys=ON"))
+
+    create_res = client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="delete-me", title="Delete Me"),
+        headers=AUTH_HEADERS,
+    )
+    assert create_res.status_code == 201
+    post_id = create_res.json()["id"]
+
+    vid = str(uuid4())
+    ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+    assert (
+        client.post(
+            "/api/posts/delete-me/engagement/view",
+            headers={"X-Visitor-Id": vid, "User-Agent": ua},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            "/api/posts/delete-me/engagement/vote",
+            json={"vote": "like"},
+            headers={"X-Visitor-Id": vid},
+        ).status_code
+        == 200
+    )
+
+    delete_res = client.delete("/api/posts/delete-me", headers=AUTH_HEADERS)
+    assert delete_res.status_code == 204
+    assert session.exec(select(PostView).where(PostView.post_id == post_id)).all() == []
+    assert session.exec(select(PostVote).where(PostVote.post_id == post_id)).all() == []
