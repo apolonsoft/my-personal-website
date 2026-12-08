@@ -1,6 +1,6 @@
 ### Task 14: `PostEngagement` React island
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/components/PostEngagement.tsx`: records a view on mount, shows live counts, and lets the reader like/dislike/undo.

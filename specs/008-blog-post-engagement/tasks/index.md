@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 11**: [Map counts into blog post data](./task-11-web-post-stats-mapping.md)
 - [x] **Task 12**: [`PostMeta` optional stats](./task-12-web-postmeta-stats.md)
 - [x] **Task 13**: [Counts on `/blog/` list cards](./task-13-web-blog-list-counts.md)
-- [ ] **Task 14**: [`PostEngagement` React island](./task-14-web-engagement-island.md)
+- [x] **Task 14**: [`PostEngagement` React island](./task-14-web-engagement-island.md)
 - [ ] **Task 15**: [Mount island on post page](./task-15-web-mount-island.md)
 - [ ] **Task 16**: [Read-only counts in admin editor](./task-16-web-admin-editor-counts.md)
 
