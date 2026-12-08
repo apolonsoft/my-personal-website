@@ -2,6 +2,7 @@ import { marked } from "marked";
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import sanitizeHtml from "sanitize-html";
 import type { ApiPost, ImageUploadResult } from "../../lib/api";
+import { formatCountLabel } from "../../lib/engagement";
 
 interface PostEditorModalProps {
 	post: ApiPost | null;
@@ -155,9 +156,18 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 		>
 			<div className="w-full max-w-3xl rounded-2xl border border-studio-ink/15 bg-cream-paper p-6 shadow-xl sm:p-8">
 				<div className="flex items-center justify-between gap-4 border-b border-studio-ink/15 pb-4">
-					<h2 id="post-editor-title" className="text-2xl font-bold tracking-tight">
-						{isEditing ? "Edit post" : "New post"}
-					</h2>
+					<div>
+						<h2 id="post-editor-title" className="text-2xl font-bold tracking-tight">
+							{isEditing ? "Edit post" : "New post"}
+						</h2>
+						{isEditing && post && (
+							<p className="mt-1 text-sm text-studio-ink/70" aria-label="Engagement">
+								{formatCountLabel(post.view_count ?? 0, "view")} ·{" "}
+								{formatCountLabel(post.like_count ?? 0, "like")} ·{" "}
+								{formatCountLabel(post.dislike_count ?? 0, "dislike")}
+							</p>
+						)}
+					</div>
 					<button
 						type="button"
 						onClick={onClose}

@@ -23,7 +23,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 13**: [Counts on `/blog/` list cards](./task-13-web-blog-list-counts.md)
 - [x] **Task 14**: [`PostEngagement` React island](./task-14-web-engagement-island.md)
 - [x] **Task 15**: [Mount island on post page](./task-15-web-mount-island.md)
-- [ ] **Task 16**: [Read-only counts in admin editor](./task-16-web-admin-editor-counts.md)
+- [x] **Task 16**: [Read-only counts in admin editor](./task-16-web-admin-editor-counts.md)
 
 ## Verification
 - [ ] **Task 17**: [End-to-end local verification](./task-17-e2e-verification.md)
