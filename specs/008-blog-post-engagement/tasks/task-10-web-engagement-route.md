@@ -1,6 +1,6 @@
 ### Task 10: Engagement proxy route
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/pages/api/engagement/[slug].ts` with `POST` (record view → counts) and `PUT` (vote), forwarding to the API over the `API` binding.
