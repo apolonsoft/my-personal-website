@@ -1,6 +1,6 @@
 ### Task 08: Shared engagement helpers
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/lib/engagement.ts` with pure helpers used by `PostMeta.astro`, the island and the admin editor.

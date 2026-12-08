@@ -15,7 +15,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 
 ## Frontend (`apps/web`)
 - [x] **Task 07**: [API types for counts & engagement](./task-07-web-api-types.md)
-- [ ] **Task 08**: [Shared engagement helpers](./task-08-web-engagement-helpers.md)
+- [x] **Task 08**: [Shared engagement helpers](./task-08-web-engagement-helpers.md)
 - [ ] **Task 09**: [Visitor ID cookie helper](./task-09-web-visitor-cookie.md)
 - [ ] **Task 10**: [Engagement proxy route](./task-10-web-engagement-route.md)
 - [ ] **Task 11**: [Map counts into blog post data](./task-11-web-post-stats-mapping.md)
