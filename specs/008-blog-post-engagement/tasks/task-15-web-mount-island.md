@@ -1,6 +1,6 @@
 ### Task 15: Mount island on post page
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Render `<PostEngagement>` next to `PostMeta` in `apps/web/src/layouts/BlogPost.astro`.

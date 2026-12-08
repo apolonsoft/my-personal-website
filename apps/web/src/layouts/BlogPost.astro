@@ -1,6 +1,7 @@
 ---
 import Page from "./Page.astro";
 import PostMeta from "../components/PostMeta.astro";
+import PostEngagement from "../components/PostEngagement";
 import Icon from "../components/Icon.astro";
 import { profile } from "../constants";
 import { buildBlogPostingJsonLd } from "../lib/seo";
@@ -61,6 +62,7 @@ const jsonLd = slug
 					·
 				</span>
 				<PostMeta {category} date={pubDate} />
+				{slug && <PostEngagement slug={slug} client:load />}
 			</div>
 		</header>
 		<img
