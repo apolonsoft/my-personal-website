@@ -1,6 +1,6 @@
 ### Task T005 — Render and sanitize fenced Markdown
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
