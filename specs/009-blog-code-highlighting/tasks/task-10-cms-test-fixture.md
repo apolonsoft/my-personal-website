@@ -1,6 +1,6 @@
 ### Task T010 — Supply a deterministic local CMS fixture
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
