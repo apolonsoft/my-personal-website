@@ -1,6 +1,6 @@
 ### Task T004 — Type the server-side language registry
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
