@@ -1,6 +1,6 @@
 ### Task T003 — Bundle Prism’s language registry for the Worker
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
