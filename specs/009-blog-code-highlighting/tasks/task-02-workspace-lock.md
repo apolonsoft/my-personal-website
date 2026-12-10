@@ -1,6 +1,6 @@
 ### Task T002 — Synchronize the workspace lockfile
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
