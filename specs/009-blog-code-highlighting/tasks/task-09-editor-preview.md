@@ -1,6 +1,6 @@
 ### Task T009 — Show the current server preview in the editor
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
