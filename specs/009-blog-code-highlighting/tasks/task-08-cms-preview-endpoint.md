@@ -1,6 +1,6 @@
 ### Task T008 — Expose a private authenticated preview endpoint
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
