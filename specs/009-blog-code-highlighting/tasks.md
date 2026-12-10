@@ -10,7 +10,7 @@ Execute one task at a time on `feat/blog-code-highlighting`. Paths are relative 
 - [x] T004 Modify `apps/web/src/env.d.ts`. [Type the server-side language registry](./tasks/task-04-registry-types.md)
 - [x] T005 Create `apps/web/src/lib/render-post-markdown.ts`. [Render and sanitize fenced Markdown](./tasks/task-05-shared-renderer.md)
 - [x] T006 Modify `apps/web/src/pages/blog/[...slug].astro`. [Serve highlighted HTML on published posts](./tasks/task-06-published-posts.md)
-- [ ] T007 Modify `apps/web/src/styles/global.css`. [Style code tokens in both article containers](./tasks/task-07-article-token-colors.md)
+- [x] T007 Modify `apps/web/src/styles/global.css`. [Style code tokens in both article containers](./tasks/task-07-article-token-colors.md)
 - [ ] T008 Create `apps/web/src/pages/api/cms/preview.ts`. [Expose a private authenticated preview endpoint](./tasks/task-08-cms-preview-endpoint.md)
 - [ ] T009 Modify `apps/web/src/components/admin/PostEditorModal.tsx`. [Show the current server preview in the editor](./tasks/task-09-editor-preview.md)
 - [ ] T010 Create `apps/web/tests/fixtures/blog-api.mjs`. [Supply a deterministic local CMS fixture](./tasks/task-10-cms-test-fixture.md)

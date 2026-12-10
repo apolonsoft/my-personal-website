@@ -1,6 +1,6 @@
 ### Task T007 — Style code tokens in both article containers
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
