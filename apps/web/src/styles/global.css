@@ -45,7 +45,39 @@
 	.article-body ul, .article-body ol { padding-left: 1.6rem; }
 	.article-body ul { list-style: disc; }
 	.article-body ol { list-style: decimal; }
-	.article-body code { font-size: .9em; }
-	.article-body pre { overflow-x: auto; padding: 1.25rem; border-radius: 12px; }
+	.article-body code { font-size: .9em; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+	.article-body pre {
+		max-width: 100%;
+		overflow-x: auto;
+		padding: 1.25rem;
+		border-radius: 12px;
+		background: var(--color-cream-paper);
+		color: var(--color-studio-ink);
+		white-space: pre;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+	}
+	.article-body pre .token.keyword,
+	.article-body pre .token.atrule,
+	.article-body pre .token.selector { color: #6f42c1; }
+	.article-body pre .token.string,
+	.article-body pre .token.char,
+	.article-body pre .token.attr-value,
+	.article-body pre .token.regex,
+	.article-body pre .token.inserted { color: #116329; }
+	.article-body pre .token.number,
+	.article-body pre .token.boolean,
+	.article-body pre .token.constant,
+	.article-body pre .token.property,
+	.article-body pre .token.attr-name,
+	.article-body pre .token.builtin,
+	.article-body pre .token.symbol { color: #0550ae; }
+	.article-body pre .token.function,
+	.article-body pre .token.class-name,
+	.article-body pre .token.tag,
+	.article-body pre .token.deleted { color: #953800; }
+	.article-body pre .token.comment,
+	.article-body pre .token.prolog,
+	.article-body pre .token.doctype,
+	.article-body pre .token.cdata { color: #57606a; }
 	.article-body blockquote { padding-left: 1.25rem; border-left: 2px solid; }
 }

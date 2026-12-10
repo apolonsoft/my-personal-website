@@ -1,8 +1,6 @@
-import { marked } from "marked";
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import sanitizeHtml from "sanitize-html";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ApiPost, ImageUploadResult } from "../../lib/api";
-import { formatCountLabel } from "../../lib/engagement";
+import type { RenderedPost } from "../../lib/render-post-markdown";
 
 interface PostEditorModalProps {
 	post: ApiPost | null;
@@ -36,29 +34,66 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 	const [content, setContent] = useState(post?.content ?? "");
 	const [published, setPublished] = useState(post?.published ?? true);
 	const [tab, setTab] = useState<"write" | "preview">("write");
+	const [preview, setPreview] = useState<RenderedPost | null>(null);
+	const [previewLoading, setPreviewLoading] = useState(false);
+	const [previewError, setPreviewError] = useState<string | null>(null);
 	const [uploading, setUploading] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const previewHtml = useMemo(() => {
-		const parsed = marked.parse(content || "*Nothing to preview yet.*", {
-			async: false,
-		}) as string;
-		return sanitizeHtml(parsed, {
-			allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-				"img",
-				"h1",
-				"h2",
-				"pre",
-				"code",
-			]),
-			allowedAttributes: {
-				...sanitizeHtml.defaults.allowedAttributes,
-				img: ["src", "alt", "title", "width", "height", "loading"],
-				a: ["href", "name", "target", "rel"],
-			},
-		});
-	}, [content]);
+	useEffect(() => {
+		if (tab !== "preview") {
+			setPreview(null);
+			setPreviewError(null);
+			setPreviewLoading(false);
+			return;
+		}
+
+		const controller = new AbortController();
+		let active = true;
+		setPreview(null);
+		setPreviewError(null);
+		setPreviewLoading(true);
+
+		(async () => {
+			try {
+				const res = await fetch("/api/cms/preview", {
+					method: "POST",
+					credentials: "same-origin",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ content }),
+					signal: controller.signal,
+				});
+				const data = (await res.json().catch(() => ({}))) as Partial<RenderedPost> & {
+					detail?: string;
+				};
+				if (!active || controller.signal.aborted) return;
+
+				if (!res.ok || typeof data.html !== "string" || !Array.isArray(data.warnings)) {
+					setPreviewError(
+						data.detail ||
+							(res.status === 401
+								? "Session expired. Please sign in again."
+								: "Failed to load preview."),
+					);
+					return;
+				}
+				setPreview({ html: data.html, warnings: data.warnings });
+			} catch {
+				if (!active || controller.signal.aborted) return;
+				setPreviewError("Network error while loading preview.");
+			} finally {
+				if (active && !controller.signal.aborted) {
+					setPreviewLoading(false);
+				}
+			}
+		})();
+
+		return () => {
+			active = false;
+			controller.abort();
+		};
+	}, [tab, content]);
 
 	function handleTitleChange(value: string) {
 		setTitle(value);
@@ -351,10 +386,52 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 								className={`${INPUT_CLASS} font-mono`}
 							/>
 						) : (
-							<div
-								className="article-body mt-1.5 min-h-[16rem] rounded-lg border border-studio-ink/25 bg-white p-5"
-								dangerouslySetInnerHTML={{ __html: previewHtml }}
-							/>
+							<div className="mt-1.5 space-y-3">
+								{preview && preview.warnings.length > 0 && (
+									<div
+										role="status"
+										aria-live="polite"
+										className="rounded-lg border border-studio-ink/20 bg-powder-blue/30 px-4 py-3 text-sm text-studio-ink"
+									>
+										<p className="font-medium">Code block warnings:</p>
+										<ul className="mt-1 list-disc space-y-0.5 pl-5">
+											{preview.warnings.map((warning) => (
+												<li key={warning.block}>
+													Code block {warning.block}:{" "}
+													{warning.language === null
+														? "missing language tag (rendered as plain text)."
+														: `unrecognized language tag "${warning.language}" (rendered as plain text).`}
+												</li>
+											))}
+										</ul>
+									</div>
+								)}
+								{previewLoading ? (
+									<div
+										role="status"
+										className="flex min-h-[16rem] items-center justify-center rounded-lg border border-studio-ink/25 bg-white p-5 text-sm text-studio-ink/70"
+									>
+										Rendering preview…
+									</div>
+								) : previewError ? (
+									<div
+										role="alert"
+										className="min-h-[16rem] rounded-lg border border-blush-tint bg-blush-tint/40 p-5 text-sm text-studio-ink"
+									>
+										<p className="font-medium">{previewError}</p>
+										<p className="mt-1 text-studio-ink/80">
+											Return to Write and reopen Preview to retry. Your draft text is preserved.
+										</p>
+									</div>
+								) : (
+									<div
+										className="article-body min-h-[16rem] rounded-lg border border-studio-ink/25 bg-white p-5"
+										dangerouslySetInnerHTML={{
+											__html: preview?.html || "<p><em>Nothing to preview yet.</em></p>",
+										}}
+									/>
+								)}
+							</div>
 						)}
 					</div>
 

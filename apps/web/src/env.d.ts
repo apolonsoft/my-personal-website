@@ -10,3 +10,7 @@ type Runtime = import("@astrojs/cloudflare").Runtime<Env>;
 declare namespace App {
 	interface Locals extends Runtime {}
 }
+
+declare module "virtual:blog-prism-languages" {
+	export const languages: Readonly<Record<string, unknown>>;
+}
