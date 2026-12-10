@@ -14,4 +14,4 @@ Execute one task at a time on `feat/blog-code-highlighting`. Paths are relative 
 - [x] T008 Create `apps/web/src/pages/api/cms/preview.ts`. [Expose a private authenticated preview endpoint](./tasks/task-08-cms-preview-endpoint.md)
 - [x] T009 Modify `apps/web/src/components/admin/PostEditorModal.tsx`. [Show the current server preview in the editor](./tasks/task-09-editor-preview.md)
 - [x] T010 Create `apps/web/tests/fixtures/blog-api.mjs`. [Supply a deterministic local CMS fixture](./tasks/task-10-cms-test-fixture.md)
-- [ ] T011 Create `apps/web/tests/blog-highlighting.test.mjs`. [Exercise published posts and previews in the built Worker](./tasks/task-11-worker-acceptance-tests.md)
+- [x] T011 Create `apps/web/tests/blog-highlighting.test.mjs`. [Exercise published posts and previews in the built Worker](./tasks/task-11-worker-acceptance-tests.md)

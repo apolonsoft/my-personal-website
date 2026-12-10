@@ -1,6 +1,6 @@
 ### Task T011 — Exercise published posts and previews in the built Worker
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
