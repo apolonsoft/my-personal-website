@@ -1,10 +1,9 @@
 ---
-import { marked } from "marked";
-import sanitizeHtml from "sanitize-html";
 import Page from "../../layouts/Page.astro";
 import BlogPost from "../../layouts/BlogPost.astro";
 import { profile } from "../../constants";
 import { getPostBySlug } from "../../lib/posts";
+import { renderPostMarkdown } from "../../lib/render-post-markdown";
 
 export const prerender = false;
 
@@ -15,22 +14,7 @@ if (!post) {
 	Astro.response.status = 404;
 }
 
-const htmlContent = post
-	? sanitizeHtml(await marked.parse(post.body), {
-			allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-				"img",
-				"h1",
-				"h2",
-				"pre",
-				"code",
-			]),
-			allowedAttributes: {
-				...sanitizeHtml.defaults.allowedAttributes,
-				img: ["src", "alt", "title", "width", "height", "loading"],
-				a: ["href", "name", "target", "rel"],
-			},
-		})
-	: "";
+const htmlContent = post ? renderPostMarkdown(post.body).html : "";
 ---
 
 {post ? (

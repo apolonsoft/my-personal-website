@@ -1,6 +1,6 @@
 ### Task T006 — Serve highlighted HTML on published posts
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |
