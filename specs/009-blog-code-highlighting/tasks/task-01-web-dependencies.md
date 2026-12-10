@@ -1,6 +1,6 @@
 ### Task T001 — Declare the Astro Prism dependencies
 
-- [ ] Pending
+- [x] Completed
 
 | Field | Value |
 | --- | --- |

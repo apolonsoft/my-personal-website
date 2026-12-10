@@ -4,7 +4,7 @@ Execute one task at a time on `feat/blog-code-highlighting`. Paths are relative 
 
 ## Ordered checklist
 
-- [ ] T001 Modify `apps/web/package.json`. [Declare the Astro Prism dependencies](./tasks/task-01-web-dependencies.md)
+- [x] T001 Modify `apps/web/package.json`. [Declare the Astro Prism dependencies](./tasks/task-01-web-dependencies.md)
 - [ ] T002 Modify `package-lock.json`. [Synchronize the workspace lockfile](./tasks/task-02-workspace-lock.md)
 - [ ] T003 Modify `apps/web/astro.config.mjs`. [Bundle Prism’s language registry for the Worker](./tasks/task-03-worker-grammars.md)
 - [ ] T004 Modify `apps/web/src/env.d.ts`. [Type the server-side language registry](./tasks/task-04-registry-types.md)
