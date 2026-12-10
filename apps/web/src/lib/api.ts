@@ -12,6 +12,18 @@ export interface ApiPost {
 	pub_date: string;
 	updated_date: string | null;
 	created_at: string;
+	view_count: number;
+	like_count: number;
+	dislike_count: number;
+}
+
+export type ApiVote = "like" | "dislike" | null;
+
+export interface ApiEngagement {
+	view_count: number;
+	like_count: number;
+	dislike_count: number;
+	my_vote: ApiVote;
 }
 
 export interface AdminProfile {
