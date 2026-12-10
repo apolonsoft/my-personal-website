@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature branch | `feat/blog-code-highlighting` |
 | Created | 2026-12-09 |
-| Status | Draft for approval |
+| Status | Approved on 2026-12-10 |
 
 ## Scope and agreed approach
 
