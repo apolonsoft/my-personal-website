@@ -15,6 +15,8 @@ export interface ApiPost {
 	view_count: number;
 	like_count: number;
 	dislike_count: number;
+	comment_count: number;
+	comments_enabled: boolean;
 }
 
 export type ApiVote = "like" | "dislike" | null;
@@ -24,6 +26,53 @@ export interface ApiEngagement {
 	like_count: number;
 	dislike_count: number;
 	my_vote: ApiVote;
+}
+
+export type ApiCommentStatus = "pending" | "approved";
+
+export interface ApiComment {
+	id: number;
+	post_id: number;
+	author_name: string;
+	body: string;
+	is_author: boolean;
+	status: ApiCommentStatus;
+	is_mine: boolean;
+	created_at: string;
+	updated_at: string;
+	edited_at: string | null;
+}
+
+export interface ApiCommentList {
+	comments_enabled: boolean;
+	comment_count: number;
+	is_admin: boolean;
+	admin_name: string | null;
+	my_pending: ApiComment[];
+	items: ApiComment[];
+	has_more: boolean;
+	next_offset: number | null;
+}
+
+export interface ApiAdminComment {
+	id: number;
+	post_id: number;
+	post_slug: string;
+	post_title: string;
+	author_name: string;
+	body: string;
+	is_author: boolean;
+	status: ApiCommentStatus;
+	created_at: string;
+	updated_at: string;
+	edited_at: string | null;
+}
+
+export interface ApiAdminCommentList {
+	pending_count: number;
+	items: ApiAdminComment[];
+	has_more: boolean;
+	next_offset: number | null;
 }
 
 export interface AdminProfile {
