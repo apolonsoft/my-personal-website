@@ -13,6 +13,7 @@ from database import get_session
 from models import (
     ImageAsset,
     Post,
+    PostComment,
     PostCreate,
     PostRead,
     PostUpdate,
@@ -163,6 +164,7 @@ async def create_post(
         hero_image_url=resolved_url,
         image_alt=payload.image_alt,
         published=payload.published,
+        comments_enabled=payload.comments_enabled,
         pub_date=payload.pub_date or utcnow(),
         updated_date=payload.updated_date,
     )
@@ -220,6 +222,7 @@ async def delete_post(
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
 
+    session.execute(delete(PostComment).where(PostComment.post_id == post.id))
     session.execute(delete(PostView).where(PostView.post_id == post.id))
     session.execute(delete(PostVote).where(PostVote.post_id == post.id))
     session.delete(post)
