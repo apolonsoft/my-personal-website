@@ -11,7 +11,7 @@ def create_app() -> Any:
     from fastapi.middleware.cors import CORSMiddleware
 
     from routers import auth as auth_router
-    from routers import engagement, health, images, posts, profile
+    from routers import comments, engagement, health, images, posts, profile
 
     application = FastAPI(
         title="Personal Website Blog CMS API",
@@ -31,6 +31,7 @@ def create_app() -> Any:
     application.include_router(profile.router)
     application.include_router(posts.router)
     application.include_router(engagement.router)
+    application.include_router(comments.router)
     application.include_router(images.router)
     return application
 

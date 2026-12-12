@@ -1,6 +1,6 @@
 ### Task 06: Comments API router & integration tests
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/api/src/routers/comments.py` exposing public per-post comment endpoints and admin moderation endpoints, mount it in `apps/api/src/main.py`, and add full API integration tests in `apps/api/tests/test_comments_api.py`.

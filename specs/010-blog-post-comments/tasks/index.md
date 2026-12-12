@@ -13,7 +13,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 03**: [Migration `0004_post_comments` (Alembic + D1 SQL)](./task-03-comments-migration.md)
 - [x] **Task 04**: [Wire `comments_enabled` & comment cleanup in posts router](./task-04-posts-router-comments-fields.md)
 - [x] **Task 05**: [Comments service module & unit tests](./task-05-comments-service.md)
-- [ ] **Task 06**: [Comments API router & integration tests](./task-06-comments-router.md)
+- [x] **Task 06**: [Comments API router & integration tests](./task-06-comments-router.md)
 
 ## Frontend & BFF (`apps/web`)
 - [ ] **Task 07**: [Web environment bindings & TypeScript API types](./task-07-web-env-and-api-types.md)
