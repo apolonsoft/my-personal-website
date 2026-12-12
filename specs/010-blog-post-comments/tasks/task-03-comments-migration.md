@@ -1,6 +1,6 @@
 ### Task 03: Migration `0004_post_comments` (Alembic + D1 SQL)
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create Alembic revision `0004_post_comments` revising `0003_post_engagement` and export the corresponding Cloudflare D1 SQL migration file `0004_post_comments.sql`.
