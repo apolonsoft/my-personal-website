@@ -1,6 +1,6 @@
 ### Task 05: Comments service module & unit tests
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/api/src/comments.py` encapsulating input normalization, per-visitor rate limiting, atomic `comment_count` recomputation, public/admin listing, guest/author creation, edit-to-pending demotion, deletion, approval, and HTML-escaped moderation alert email delivery, plus comprehensive unit tests in `apps/api/tests/test_comments_service.py`.
