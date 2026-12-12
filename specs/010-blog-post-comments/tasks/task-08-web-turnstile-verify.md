@@ -1,6 +1,6 @@
 ### Task 08: Server-side Cloudflare Turnstile Siteverify helper
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/lib/turnstile.ts` implementing canonical server-side verification against Cloudflare Turnstile's Siteverify API.
