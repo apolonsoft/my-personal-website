@@ -11,7 +11,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 ## Backend (`apps/api`)
 - [x] **Task 02**: [Comment models & Pydantic/SQLModel schemas](./task-02-comment-models.md)
 - [x] **Task 03**: [Migration `0004_post_comments` (Alembic + D1 SQL)](./task-03-comments-migration.md)
-- [ ] **Task 04**: [Wire `comments_enabled` & comment cleanup in posts router](./task-04-posts-router-comments-fields.md)
+- [x] **Task 04**: [Wire `comments_enabled` & comment cleanup in posts router](./task-04-posts-router-comments-fields.md)
 - [ ] **Task 05**: [Comments service module & unit tests](./task-05-comments-service.md)
 - [ ] **Task 06**: [Comments API router & integration tests](./task-06-comments-router.md)
 

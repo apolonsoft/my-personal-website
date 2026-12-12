@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlmodel import Session, select
 
-from models import PostView, PostVote
+from models import PostComment, PostView, PostVote
 
 AUTH_HEADERS = {"Authorization": "Bearer test-admin-token"}
 
@@ -269,3 +269,47 @@ def test_post_default_comment_fields_on_detail_and_list(client: TestClient) -> N
     assert items[0]["slug"] == "comment-defaults"
     assert items[0]["comment_count"] == 0
     assert items[0]["comments_enabled"] is True
+
+
+def test_create_and_patch_post_comments_enabled(client: TestClient) -> None:
+    """Creating with comments_enabled=False persists and PATCH can toggle it."""
+    create_res = client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="closed-comments", comments_enabled=False),
+        headers=AUTH_HEADERS,
+    )
+    assert create_res.status_code == 201
+    assert create_res.json()["comments_enabled"] is False
+
+    patch_res = client.patch(
+        "/api/posts/closed-comments",
+        json={"comments_enabled": True},
+        headers=AUTH_HEADERS,
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["comments_enabled"] is True
+
+
+def test_delete_post_cascades_post_comments(client: TestClient, session: Session) -> None:
+    """Deleting a post removes associated PostComment rows in the same transaction."""
+    create_res = client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="delete-with-comments"),
+        headers=AUTH_HEADERS,
+    )
+    assert create_res.status_code == 201
+    post_id = create_res.json()["id"]
+
+    comment = PostComment(
+        post_id=post_id,
+        visitor_hash="a" * 64,
+        author_name="Reader",
+        body="Hello!",
+        status="approved",
+    )
+    session.add(comment)
+    session.commit()
+
+    delete_res = client.delete("/api/posts/delete-with-comments", headers=AUTH_HEADERS)
+    assert delete_res.status_code == 204
+    assert session.exec(select(PostComment).where(PostComment.post_id == post_id)).all() == []

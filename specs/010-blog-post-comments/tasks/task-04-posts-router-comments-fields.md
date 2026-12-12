@@ -1,6 +1,6 @@
 ### Task 04: Wire `comments_enabled` & comment cleanup in posts router
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/api/src/routers/posts.py` so `create_post` persists `payload.comments_enabled`, `update_post` supports toggling `comments_enabled`, and `delete_post` deletes associated `PostComment` rows before deleting the `Post` row.
