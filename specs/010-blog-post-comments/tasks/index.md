@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 01**: [Refactor — restore clean `npm run check:web` baseline](./task-01-refactor-web-typecheck.md) *(zero functional change)*
 
 ## Backend (`apps/api`)
-- [ ] **Task 02**: [Comment models & Pydantic/SQLModel schemas](./task-02-comment-models.md)
+- [x] **Task 02**: [Comment models & Pydantic/SQLModel schemas](./task-02-comment-models.md)
 - [ ] **Task 03**: [Migration `0004_post_comments` (Alembic + D1 SQL)](./task-03-comments-migration.md)
 - [ ] **Task 04**: [Wire `comments_enabled` & comment cleanup in posts router](./task-04-posts-router-comments-fields.md)
 - [ ] **Task 05**: [Comments service module & unit tests](./task-05-comments-service.md)

@@ -54,6 +54,8 @@ class Post(SQLModel, table=True):
     view_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     like_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     dislike_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    comment_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    comments_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
 
 
 class PostView(SQLModel, table=True):
@@ -87,6 +89,23 @@ class PostVote(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+class PostComment(SQLModel, table=True):
+    """Reader or author comment on a blog post."""
+
+    __tablename__ = "post_comments"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="posts.id", index=True)
+    visitor_hash: Optional[str] = Field(default=None, index=True, max_length=64)
+    author_name: str = Field(max_length=80)
+    body: str = Field(max_length=2000)
+    is_author: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
+    status: str = Field(default="pending", index=True, max_length=16)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+    updated_at: datetime = Field(default_factory=utcnow)
+    edited_at: Optional[datetime] = Field(default=None)
+
+
 class PostCreate(SQLModel):
     """Payload for creating a new blog post."""
 
@@ -99,6 +118,7 @@ class PostCreate(SQLModel):
     hero_image_url: Optional[str] = Field(default=None, max_length=1024)
     image_alt: str = Field(default="", max_length=500)
     published: bool = True
+    comments_enabled: bool = True
     pub_date: Optional[datetime] = None
     updated_date: Optional[datetime] = None
 
@@ -123,6 +143,7 @@ class PostUpdate(SQLModel):
     hero_image_url: Optional[str] = Field(default=None, max_length=1024)
     image_alt: Optional[str] = Field(default=None, max_length=500)
     published: Optional[bool] = None
+    comments_enabled: Optional[bool] = None
     pub_date: Optional[datetime] = None
     updated_date: Optional[datetime] = None
 
@@ -154,6 +175,8 @@ class PostRead(SQLModel):
     view_count: int = 0
     like_count: int = 0
     dislike_count: int = 0
+    comment_count: int = 0
+    comments_enabled: bool = True
 
 
 VoteValue = Literal["like", "dislike"]
@@ -172,6 +195,76 @@ class EngagementRead(SQLModel):
     like_count: int
     dislike_count: int
     my_vote: Optional[VoteValue] = None
+
+
+CommentStatus = Literal["pending", "approved"]
+
+
+class CommentCreate(SQLModel):
+    """Payload for creating a guest or admin comment."""
+
+    author_name: str = Field(default="", max_length=120)
+    body: str = Field(min_length=1, max_length=2500)
+    website: str = Field(default="", max_length=200)
+
+
+class CommentUpdate(SQLModel):
+    """Payload for editing a visitor's own comment."""
+
+    body: str = Field(min_length=1, max_length=2500)
+
+
+class CommentRead(SQLModel):
+    """Public representation of a blog post comment (never exposes visitor_hash)."""
+
+    id: int
+    post_id: int
+    author_name: str
+    body: str
+    is_author: bool
+    status: CommentStatus
+    is_mine: bool = False
+    created_at: datetime
+    updated_at: datetime
+    edited_at: Optional[datetime] = None
+
+
+class CommentListResponse(SQLModel):
+    """Paginated public comments response plus caller's own pending comments."""
+
+    comments_enabled: bool
+    comment_count: int
+    is_admin: bool = False
+    admin_name: Optional[str] = None
+    my_pending: list[CommentRead]
+    items: list[CommentRead]
+    has_more: bool
+    next_offset: Optional[int] = None
+
+
+class AdminCommentRead(SQLModel):
+    """Moderation queue item including post slug and title."""
+
+    id: int
+    post_id: int
+    post_slug: str
+    post_title: str
+    author_name: str
+    body: str
+    is_author: bool
+    status: CommentStatus
+    created_at: datetime
+    updated_at: datetime
+    edited_at: Optional[datetime] = None
+
+
+class AdminCommentListResponse(SQLModel):
+    """Paginated admin moderation list with total pending count."""
+
+    pending_count: int
+    items: list[AdminCommentRead]
+    has_more: bool
+    next_offset: Optional[int] = None
 
 
 class ImageAssetRead(SQLModel):

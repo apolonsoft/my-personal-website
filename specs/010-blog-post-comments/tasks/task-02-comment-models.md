@@ -1,6 +1,6 @@
 ### Task 02: Comment models & Pydantic/SQLModel schemas
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Add `comment_count` and `comments_enabled` columns to `Post`, add the `PostComment` SQLModel table, expose `comment_count` and `comments_enabled` on `PostCreate`, `PostUpdate`, and `PostRead` (flowing into `_LIST_FIELDS` in `routers/posts.py`), and define all request/response schemas for public and admin comment endpoints.
