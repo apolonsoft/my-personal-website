@@ -6,7 +6,7 @@
 Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 
 ## Preparatory Refactor
-- [ ] **Task 01**: [Refactor — restore clean `npm run check:web` baseline](./task-01-refactor-web-typecheck.md) *(zero functional change)*
+- [x] **Task 01**: [Refactor — restore clean `npm run check:web` baseline](./task-01-refactor-web-typecheck.md) *(zero functional change)*
 
 ## Backend (`apps/api`)
 - [ ] **Task 02**: [Comment models & Pydantic/SQLModel schemas](./task-02-comment-models.md)
