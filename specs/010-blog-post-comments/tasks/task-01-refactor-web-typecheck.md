@@ -1,6 +1,6 @@
 ### Task 01: Refactor — restore clean `npm run check:web` baseline
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 `main` currently has two pre-existing TypeScript errors that cause `npm run check:web` (`astro build && tsc && wrangler deploy --dry-run`) to exit non-zero: an unused `// @ts-expect-error` directive in `apps/web/astro.config.mjs` and a missing `formatCountLabel` import in `apps/web/src/components/admin/PostEditorModal.tsx`. Fix both with zero functional changes so every subsequent web task has a clean `npm run check:web` verification gate.

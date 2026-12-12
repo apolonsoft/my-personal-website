@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ApiPost, ImageUploadResult } from "../../lib/api";
+import { formatCountLabel } from "../../lib/engagement";
 import type { RenderedPost } from "../../lib/render-post-markdown";
 
 interface PostEditorModalProps {
