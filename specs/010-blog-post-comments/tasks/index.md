@@ -17,7 +17,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 
 ## Frontend & BFF (`apps/web`)
 - [x] **Task 07**: [Web environment bindings & TypeScript API types](./task-07-web-env-and-api-types.md)
-- [ ] **Task 08**: [Server-side Cloudflare Turnstile Siteverify helper](./task-08-web-turnstile-verify.md)
+- [x] **Task 08**: [Server-side Cloudflare Turnstile Siteverify helper](./task-08-web-turnstile-verify.md)
 - [ ] **Task 09**: [Public comments BFF proxy routes](./task-09-web-public-comments-routes.md)
 - [ ] **Task 10**: [Admin comments moderation BFF routes](./task-10-web-cms-comments-routes.md)
 - [ ] **Task 11**: [Display approved comment counts in `PostMeta` & `/blog/` cards](./task-11-web-post-stats-and-meta.md)
