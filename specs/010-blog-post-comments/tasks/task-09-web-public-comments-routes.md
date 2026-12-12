@@ -1,6 +1,6 @@
 ### Task 09: Public comments BFF proxy routes
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create Astro BFF routes `apps/web/src/pages/api/comments/[slug].ts` (`GET`, `POST`) and `apps/web/src/pages/api/comments/[slug]/[id].ts` (`PATCH`, `DELETE`) bridging the browser (`PostComments` island) to `apps/api` over the `API` service binding.
