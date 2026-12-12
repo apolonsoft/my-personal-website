@@ -1,6 +1,6 @@
 ### Task 07: Web environment bindings & TypeScript API types
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Declare Turnstile environment variables on `Env` in `apps/web/src/env.d.ts` and add comment fields/interfaces to `apps/web/src/lib/api.ts`.
