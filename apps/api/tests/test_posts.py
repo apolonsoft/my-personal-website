@@ -242,3 +242,30 @@ def test_delete_post_removes_engagement_rows_with_fk_enabled(
     assert delete_res.status_code == 204
     assert session.exec(select(PostView).where(PostView.post_id == post_id)).all() == []
     assert session.exec(select(PostVote).where(PostVote.post_id == post_id)).all() == []
+
+
+def test_post_default_comment_fields_on_detail_and_list(client: TestClient) -> None:
+    """New posts expose comment_count=0 and comments_enabled=True on detail and list routes."""
+    create_res = client.post(
+        "/api/posts",
+        json=_sample_post_payload(slug="comment-defaults"),
+        headers=AUTH_HEADERS,
+    )
+    assert create_res.status_code == 201
+    created = create_res.json()
+    assert created["comment_count"] == 0
+    assert created["comments_enabled"] is True
+
+    detail_res = client.get("/api/posts/comment-defaults")
+    assert detail_res.status_code == 200
+    detail = detail_res.json()
+    assert detail["comment_count"] == 0
+    assert detail["comments_enabled"] is True
+
+    list_res = client.get("/api/posts", params={"include_content": "false"})
+    assert list_res.status_code == 200
+    items = list_res.json()
+    assert len(items) == 1
+    assert items[0]["slug"] == "comment-defaults"
+    assert items[0]["comment_count"] == 0
+    assert items[0]["comments_enabled"] is True
