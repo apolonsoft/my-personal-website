@@ -1,6 +1,6 @@
 ### Task 15: Worker integration tests & end-to-end verification
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Add `apps/web/tests/comments.test.mjs` using Wrangler's `createTestHarness` (`workerd`) with a local HTTP mock for Turnstile Siteverify and an in-memory API Worker fixture, and run the complete backend, migration, build/typecheck, and Worker test suite across the worktree.
