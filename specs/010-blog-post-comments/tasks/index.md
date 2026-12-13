@@ -26,7 +26,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 14**: [Comments moderation tab in `AdminDashboard`](./task-14-web-admin-comments-tab.md)
 
 ## Verification
-- [ ] **Task 15**: [Worker integration tests & end-to-end verification](./task-15-web-worker-tests.md)
+- [x] **Task 15**: [Worker integration tests & end-to-end verification](./task-15-web-worker-tests.md)
 
 ## Shared Verification Commands
 - API tests: `cd apps/api && uv run pytest -q`
