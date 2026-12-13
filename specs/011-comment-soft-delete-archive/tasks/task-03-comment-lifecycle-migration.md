@@ -1,6 +1,6 @@
 ### Task 03: Migration `0005_comment_soft_delete_archive` (Alembic + D1 SQL)
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create Alembic revision `0005_comment_soft_delete_archive` revising `0004_post_comments` and export the corresponding D1 SQL migration `apps/api/migrations_d1/0005_comment_soft_delete_archive.sql`.
