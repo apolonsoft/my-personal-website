@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 01**: [Refactor — extract shared `to_admin_comment_read` mapper](./task-01-refactor-admin-comment-mapper.md) *(zero functional change)*
 
 ## Backend (`apps/api`)
-- [ ] **Task 02**: [Comment lifecycle models, schemas & retention config](./task-02-comment-lifecycle-models-and-config.md)
+- [x] **Task 02**: [Comment lifecycle models, schemas & retention config](./task-02-comment-lifecycle-models-and-config.md)
 - [ ] **Task 03**: [Migration `0005_comment_soft_delete_archive` (Alembic + D1 SQL)](./task-03-comment-lifecycle-migration.md)
 - [ ] **Task 04**: [Comments service lifecycle operations, sweeps & unit tests](./task-04-comments-service-lifecycle.md)
 - [ ] **Task 05**: [Comments router lifecycle/bulk endpoints & integration tests](./task-05-comments-router-lifecycle.md)

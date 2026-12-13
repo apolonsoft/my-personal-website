@@ -1,6 +1,6 @@
 ### Task 02: Comment lifecycle models, schemas & retention config
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Add soft-delete and archive columns (`archived_at`, `deleted_at`, `deleted_by`) to `PostComment`, expand `AdminCommentRead` and `AdminCommentListResponse`, define bulk/purge schemas in `apps/api/src/models.py`, and add configurable retention/auto-archive settings (`COMMENT_ARCHIVE_AFTER_DAYS`, `COMMENT_TRASH_RETENTION_DAYS`) in `apps/api/src/config.py`, `apps/api/wrangler.jsonc`, and `apps/api/.dev.vars.example`.
