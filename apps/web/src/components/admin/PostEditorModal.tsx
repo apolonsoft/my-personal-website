@@ -34,6 +34,7 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 	const [imageAlt, setImageAlt] = useState(post?.image_alt ?? "");
 	const [content, setContent] = useState(post?.content ?? "");
 	const [published, setPublished] = useState(post?.published ?? true);
+	const [commentsEnabled, setCommentsEnabled] = useState(post?.comments_enabled ?? true);
 	const [tab, setTab] = useState<"write" | "preview">("write");
 	const [preview, setPreview] = useState<RenderedPost | null>(null);
 	const [previewLoading, setPreviewLoading] = useState(false);
@@ -150,6 +151,7 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 				description: description.trim(),
 				content,
 				published,
+				comments_enabled: commentsEnabled,
 				image_alt: imageAlt.trim(),
 				hero_image_key: heroImageKey,
 				hero_image_url: heroImageUrl.trim() || undefined,
@@ -200,7 +202,8 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 							<p className="mt-1 text-sm text-studio-ink/70" aria-label="Engagement">
 								{formatCountLabel(post.view_count ?? 0, "view")} ·{" "}
 								{formatCountLabel(post.like_count ?? 0, "like")} ·{" "}
-								{formatCountLabel(post.dislike_count ?? 0, "dislike")}
+								{formatCountLabel(post.dislike_count ?? 0, "dislike")} ·{" "}
+								{formatCountLabel(post.comment_count ?? 0, "comment")}
 							</p>
 						)}
 					</div>
@@ -270,7 +273,7 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 								className={INPUT_CLASS}
 							/>
 						</div>
-						<div className="flex items-end pb-2">
+						<div className="flex flex-wrap items-end gap-x-6 gap-y-2 pb-2">
 							<label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium">
 								<input
 									type="checkbox"
@@ -279,6 +282,15 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 									className="h-4 w-4 accent-studio-ink"
 								/>
 								Published (visible on blog)
+							</label>
+							<label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+								<input
+									type="checkbox"
+									checked={commentsEnabled}
+									onChange={(e) => setCommentsEnabled(e.target.checked)}
+									className="h-4 w-4 accent-studio-ink"
+								/>
+								Allow reader comments
 							</label>
 						</div>
 					</div>

@@ -1,6 +1,6 @@
 ### Task 13: Comment count & `comments_enabled` toggle in `PostEditorModal`
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/web/src/components/admin/PostEditorModal.tsx` to display the read-only approved comment count on existing posts and provide an **Allow reader comments** checkbox (`comments_enabled`) for both new and existing posts.
