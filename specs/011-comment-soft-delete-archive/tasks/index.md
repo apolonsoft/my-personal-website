@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 09**: [Sync `AdminDashboard` post counts with lifecycle & bulk actions](./task-09-web-admin-dashboard-sync.md)
 
 ## Verification
-- [ ] **Task 10**: [Worker integration tests & end-to-end verification](./task-10-web-worker-lifecycle-tests.md)
+- [x] **Task 10**: [Worker integration tests & end-to-end verification](./task-10-web-worker-lifecycle-tests.md)
 
 ## Shared Verification Commands
 - API tests: `cd apps/api && uv run pytest -q`

@@ -64,6 +64,9 @@ const comments = [
 		created_at: "2026-12-02T12:00:00Z",
 		updated_at: "2026-12-02T12:00:00Z",
 		edited_at: null,
+		archived_at: null,
+		deleted_at: null,
+		deleted_by: null,
 	},
 ];
 
@@ -82,9 +85,10 @@ function recomputeCount(postId) {
 	const post = posts.find((p) => p.id === postId);
 	if (post) {
 		post.comment_count = comments.filter(
-			(c) => c.post_id === postId && c.status === "approved",
+			(c) => c.post_id === postId && c.status === "approved" && !c.archived_at && !c.deleted_at,
 		).length;
 	}
+	return post ? post.comment_count : 0;
 }
 
 function toPublicComment(comment, visitorId) {
@@ -116,6 +120,10 @@ function toAdminComment(comment) {
 		created_at: comment.created_at,
 		updated_at: comment.updated_at,
 		edited_at: comment.edited_at,
+		post_comment_count: post ? post.comment_count : 0,
+		archived_at: comment.archived_at,
+		deleted_at: comment.deleted_at,
+		deleted_by: comment.deleted_by,
 	};
 }
 
@@ -157,11 +165,25 @@ export default {
 			if (method === "GET" && commentId === null) {
 				const myPending = visitorId
 					? comments
-							.filter((c) => c.post_id === post.id && c.status === "pending" && !c.is_author && c.visitor_id === visitorId)
+							.filter(
+								(c) =>
+									c.post_id === post.id &&
+									c.status === "pending" &&
+									!c.is_author &&
+									c.visitor_id === visitorId &&
+									!c.archived_at &&
+									!c.deleted_at,
+							)
 							.map((c) => toPublicComment(c, visitorId))
 					: [];
 				const approved = comments
-					.filter((c) => c.post_id === post.id && c.status === "approved")
+					.filter(
+						(c) =>
+							c.post_id === post.id &&
+							c.status === "approved" &&
+							!c.archived_at &&
+							!c.deleted_at,
+					)
 					.map((c) => toPublicComment(c, visitorId));
 				return json({
 					comments_enabled: post.comments_enabled,
@@ -191,6 +213,9 @@ export default {
 						created_at: now,
 						updated_at: now,
 						edited_at: null,
+						archived_at: null,
+						deleted_at: null,
+						deleted_by: null,
 					};
 					comments.unshift(created);
 					recomputeCount(post.id);
@@ -209,6 +234,9 @@ export default {
 					created_at: now,
 					updated_at: now,
 					edited_at: null,
+					archived_at: null,
+					deleted_at: null,
+					deleted_by: null,
 				};
 				comments.unshift(created);
 				return json(toPublicComment(created, visitorId), 201, {
@@ -221,6 +249,9 @@ export default {
 				const idx = comments.findIndex((c) => c.id === commentId && c.post_id === post.id);
 				if (idx === -1) return json({ detail: "Comment not found" }, 404);
 				const target = comments[idx];
+				if (target.archived_at || target.deleted_at) {
+					return json({ detail: "Comment not found" }, 404);
+				}
 				if (target.is_author || target.visitor_id !== visitorId) {
 					return json({ detail: "Forbidden" }, 403);
 				}
@@ -233,7 +264,11 @@ export default {
 					recomputeCount(post.id);
 					return json(toPublicComment(target, visitorId));
 				}
-				comments.splice(idx, 1);
+				const now = new Date().toISOString();
+				target.deleted_at = now;
+				target.deleted_by = "visitor";
+				target.archived_at = null;
+				target.updated_at = now;
 				recomputeCount(post.id);
 				return new Response(null, { status: 204 });
 			}
@@ -248,16 +283,95 @@ export default {
 		if (method === "GET" && path === "/api/comments") {
 			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
 			const statusFilter = url.searchParams.get("status") || "pending";
-			const pendingCount = comments.filter((c) => c.status === "pending").length;
+			const pendingCount = comments.filter(
+				(c) => c.status === "pending" && !c.archived_at && !c.deleted_at,
+			).length;
+			const archivedCount = comments.filter((c) => c.archived_at && !c.deleted_at).length;
+			const trashCount = comments.filter((c) => Boolean(c.deleted_at)).length;
 			const filtered = comments
-				.filter((c) => statusFilter === "all" || c.status === statusFilter)
+				.filter((c) => {
+					if (statusFilter === "pending") return c.status === "pending" && !c.archived_at && !c.deleted_at;
+					if (statusFilter === "approved") return c.status === "approved" && !c.archived_at && !c.deleted_at;
+					if (statusFilter === "archived") return Boolean(c.archived_at && !c.deleted_at);
+					if (statusFilter === "trash") return Boolean(c.deleted_at);
+					return !c.deleted_at;
+				})
 				.map(toAdminComment);
 			return json({
 				pending_count: pendingCount,
+				archived_count: archivedCount,
+				trash_count: trashCount,
 				items: filtered,
 				has_more: false,
 				next_offset: null,
 			});
+		}
+
+		if (method === "POST" && path === "/api/comments/bulk") {
+			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
+			const payload = await request.json();
+			const ids = Array.isArray(payload.ids) ? Array.from(new Set(payload.ids)) : [];
+			const action = payload.action;
+			const now = new Date().toISOString();
+			let updatedCount = 0;
+			const affectedPostIds = new Set();
+
+			for (const id of ids) {
+				const idx = comments.findIndex((c) => c.id === id);
+				if (idx === -1) continue;
+				const c = comments[idx];
+				if (action === "approve" && !c.deleted_at && !c.archived_at && c.status !== "approved") {
+					c.status = "approved";
+					c.updated_at = now;
+					updatedCount++;
+					affectedPostIds.add(c.post_id);
+				} else if (action === "archive" && !c.deleted_at && !c.archived_at) {
+					c.archived_at = now;
+					c.updated_at = now;
+					updatedCount++;
+					affectedPostIds.add(c.post_id);
+				} else if (action === "trash" && !c.deleted_at) {
+					c.deleted_at = now;
+					c.deleted_by = "admin";
+					c.archived_at = null;
+					c.updated_at = now;
+					updatedCount++;
+					affectedPostIds.add(c.post_id);
+				} else if (action === "restore" && (c.deleted_at || c.archived_at)) {
+					c.deleted_at = null;
+					c.deleted_by = null;
+					c.archived_at = null;
+					c.updated_at = now;
+					updatedCount++;
+					affectedPostIds.add(c.post_id);
+				} else if (action === "permanent_delete" && c.deleted_at) {
+					comments.splice(idx, 1);
+					updatedCount++;
+					affectedPostIds.add(c.post_id);
+				}
+			}
+
+			const affectedPosts = Array.from(affectedPostIds)
+				.map((postId) => {
+					const post = posts.find((p) => p.id === postId);
+					const count = recomputeCount(postId);
+					return post ? { post_id: post.id, post_slug: post.slug, comment_count: count } : null;
+				})
+				.filter(Boolean);
+
+			return json({ updated_count: updatedCount, affected_posts: affectedPosts });
+		}
+
+		if (method === "DELETE" && path === "/api/comments/trash") {
+			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
+			let deletedCount = 0;
+			for (let i = comments.length - 1; i >= 0; i--) {
+				if (comments[i].deleted_at) {
+					comments.splice(i, 1);
+					deletedCount++;
+				}
+			}
+			return json({ deleted_count: deletedCount });
 		}
 
 		const approveMatch = path.match(/^\\/api\\/comments\\/(\\d+)\\/approve$/);
@@ -266,20 +380,73 @@ export default {
 			const id = Number(approveMatch[1]);
 			const target = comments.find((c) => c.id === id);
 			if (!target) return json({ detail: "Comment not found" }, 404);
+			if (target.deleted_at || target.archived_at) {
+				return json({ detail: "Restore comment before approving." }, 409);
+			}
 			target.status = "approved";
 			target.updated_at = new Date().toISOString();
 			recomputeCount(target.post_id);
 			return json(toAdminComment(target));
 		}
 
+		const archiveMatch = path.match(/^\\/api\\/comments\\/(\\d+)\\/archive$/);
+		if (method === "POST" && archiveMatch) {
+			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
+			const id = Number(archiveMatch[1]);
+			const target = comments.find((c) => c.id === id);
+			if (!target) return json({ detail: "Comment not found" }, 404);
+			if (target.deleted_at) {
+				return json({ detail: "Restore comment from Trash before archiving." }, 409);
+			}
+			if (!target.archived_at) {
+				target.archived_at = new Date().toISOString();
+				target.updated_at = target.archived_at;
+				recomputeCount(target.post_id);
+			}
+			return json(toAdminComment(target));
+		}
+
+		const restoreMatch = path.match(/^\\/api\\/comments\\/(\\d+)\\/restore$/);
+		if (method === "POST" && restoreMatch) {
+			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
+			const id = Number(restoreMatch[1]);
+			const target = comments.find((c) => c.id === id);
+			if (!target) return json({ detail: "Comment not found" }, 404);
+			target.deleted_at = null;
+			target.deleted_by = null;
+			target.archived_at = null;
+			target.updated_at = new Date().toISOString();
+			recomputeCount(target.post_id);
+			return json(toAdminComment(target));
+		}
+
+		const adminPermanentDeleteMatch = path.match(/^\\/api\\/comments\\/(\\d+)\\/permanent$/);
+		if (method === "DELETE" && adminPermanentDeleteMatch) {
+			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
+			const id = Number(adminPermanentDeleteMatch[1]);
+			const idx = comments.findIndex((c) => c.id === id);
+			if (idx === -1) return json({ detail: "Comment not found" }, 404);
+			if (!comments[idx].deleted_at) {
+				return json({ detail: "Only trashed comments can be permanently deleted." }, 400);
+			}
+			comments.splice(idx, 1);
+			return new Response(null, { status: 204 });
+		}
+
 		const adminDeleteMatch = path.match(/^\\/api\\/comments\\/(\\d+)$/);
 		if (method === "DELETE" && adminDeleteMatch) {
 			if (!isAdmin(request)) return json({ detail: "Unauthorized" }, 401);
 			const id = Number(adminDeleteMatch[1]);
-			const idx = comments.findIndex((c) => c.id === id);
-			if (idx === -1) return json({ detail: "Comment not found" }, 404);
-			const [removed] = comments.splice(idx, 1);
-			recomputeCount(removed.post_id);
+			const target = comments.find((c) => c.id === id);
+			if (!target) return json({ detail: "Comment not found" }, 404);
+			if (target.deleted_at) {
+				return json({ detail: "Comment is already in Trash." }, 409);
+			}
+			target.deleted_at = new Date().toISOString();
+			target.deleted_by = "admin";
+			target.archived_at = null;
+			target.updated_at = target.deleted_at;
+			recomputeCount(target.post_id);
 			return new Response(null, { status: 204 });
 		}
 
@@ -564,12 +731,134 @@ describe("blog post comments Worker routes", () => {
 		assert.equal(approveRes.headers.get("cache-control"), "private, no-store");
 		assert.equal((await approveRes.json()).status, "approved");
 
-		// Visitor deletes their own comment
+		// Visitor soft-deletes their own comment -> hidden from public GET, visible in Trash
 		const delRes = await server.fetch(`/api/comments/comments-sample/${created.id}`, {
 			method: "DELETE",
 			headers: { "Content-Type": "application/json", Cookie: vidCookie },
 		});
 		assert.equal(delRes.status, 204);
 		assert.equal(delRes.headers.get("cache-control"), "private, no-store");
+
+		const afterVisitorDel = await (
+			await server.fetch("/api/comments/comments-sample", { headers: { Cookie: vidCookie } })
+		).json();
+		assert.ok(!afterVisitorDel.items.some((item) => item.id === created.id));
+
+		const trashAfterVisitorDel = await (
+			await server.fetch("/api/cms/comments?status=trash", {
+				headers: { Cookie: ADMIN_COOKIE },
+			})
+		).json();
+		const trashedItem = trashAfterVisitorDel.items.find((item) => item.id === created.id);
+		assert.ok(trashedItem);
+		assert.equal(trashedItem.deleted_by, "visitor");
+	});
+
+	it("supports admin archive, restore, permanent delete, bulk actions, and Empty Trash", async () => {
+		const getRes = await server.fetch("/api/comments/comments-sample");
+		const vidCookie = extractCookie(getRes.headers.get("set-cookie"), "apolonsoft_vid");
+
+		const createPending = await server.fetch("/api/comments/comments-sample", {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Cookie: vidCookie },
+			body: JSON.stringify({
+				author_name: "Archivable",
+				body: "Archive lifecycle test",
+				website: "",
+				"cf-turnstile-response": "valid-lifecycle-1",
+			}),
+		});
+		assert.equal(createPending.status, 201);
+		const comment = await createPending.json();
+
+		// Approve first so we can verify restore preserves approved status
+		await server.fetch(`/api/cms/comments/${comment.id}?action=approve&post_slug=comments-sample`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE },
+		});
+
+		// Archive -> private, no-store, hidden from public GET
+		const archRes = await server.fetch(
+			`/api/cms/comments/${comment.id}?action=archive&post_slug=comments-sample`,
+			{ method: "POST", headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE } },
+		);
+		assert.equal(archRes.status, 200);
+		assert.equal(archRes.headers.get("cache-control"), "private, no-store");
+		assert.ok((await archRes.json()).archived_at);
+
+		const pubWhileArchived = await (await server.fetch("/api/comments/comments-sample")).json();
+		assert.ok(!pubWhileArchived.items.some((item) => item.id === comment.id));
+
+		// Restore -> preserves approved status
+		const restoreRes = await server.fetch(
+			`/api/cms/comments/${comment.id}?action=restore&post_slug=comments-sample`,
+			{ method: "POST", headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE } },
+		);
+		assert.equal(restoreRes.status, 200);
+		assert.equal(restoreRes.headers.get("cache-control"), "private, no-store");
+		const restoredBody = await restoreRes.json();
+		assert.equal(restoredBody.status, "approved");
+		assert.equal(restoredBody.archived_at, null);
+
+		// Permanent delete on active comment fails (400)
+		const badPerm = await server.fetch(
+			`/api/cms/comments/${comment.id}?permanent=true&post_slug=comments-sample`,
+			{ method: "DELETE", headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE } },
+		);
+		assert.equal(badPerm.status, 400);
+
+		// Soft-delete -> then permanent delete succeeds (204)
+		const softDel = await server.fetch(
+			`/api/cms/comments/${comment.id}?post_slug=comments-sample`,
+			{ method: "DELETE", headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE } },
+		);
+		assert.equal(softDel.status, 204);
+
+		const goodPerm = await server.fetch(
+			`/api/cms/comments/${comment.id}?permanent=true&post_slug=comments-sample`,
+			{ method: "DELETE", headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE } },
+		);
+		assert.equal(goodPerm.status, 204);
+
+		// Bulk & Empty Trash require admin auth
+		assert.equal(
+			(
+				await server.fetch("/api/cms/comments/bulk", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ ids: [1], action: "archive" }),
+				})
+			).status,
+			401,
+		);
+		assert.equal(
+			(
+				await server.fetch("/api/cms/comments/trash", {
+					method: "DELETE",
+					headers: { "Content-Type": "application/json" },
+				})
+			).status,
+			401,
+		);
+
+		// Bulk archive -> restore -> trash -> Empty Trash
+		for (const action of ["archive", "restore", "trash"]) {
+			const bulkRes = await server.fetch("/api/cms/comments/bulk", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE },
+				body: JSON.stringify({ ids: [1], action }),
+			});
+			assert.equal(bulkRes.status, 200);
+			assert.equal(bulkRes.headers.get("cache-control"), "private, no-store");
+			assert.equal((await bulkRes.json()).updated_count, 1);
+		}
+
+		const emptyRes = await server.fetch("/api/cms/comments/trash", {
+			method: "DELETE",
+			headers: { "Content-Type": "application/json", Cookie: ADMIN_COOKIE },
+		});
+		assert.equal(emptyRes.status, 200);
+		assert.equal(emptyRes.headers.get("cache-control"), "private, no-store");
+		assert.ok((await emptyRes.json()).deleted_count >= 1);
 	});
 });
