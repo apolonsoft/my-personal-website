@@ -1,6 +1,6 @@
 ### Task 09: Sync `AdminDashboard` post counts with lifecycle & bulk actions
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/web/src/components/admin/AdminDashboard.tsx` to replace delta-based comment count updates with exact `handlePostCommentCountSet(postId: number, commentCount: number)` passed to `CommentsModeration` as `onPostCountSet`.

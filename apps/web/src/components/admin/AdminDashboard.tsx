@@ -39,11 +39,11 @@ export default function AdminDashboard({
 		};
 	}, []);
 
-	function handlePostCommentCountDelta(postId: number, delta: number) {
+	function handlePostCommentCountSet(postId: number, commentCount: number) {
 		setPosts((prev) =>
 			prev.map((post) =>
 				post.id === postId
-					? { ...post, comment_count: Math.max(0, (post.comment_count ?? 0) + delta) }
+					? { ...post, comment_count: Math.max(0, commentCount) }
 					: post,
 			),
 		);
@@ -230,7 +230,7 @@ export default function AdminDashboard({
 				) : activeTab === "comments" ? (
 					<CommentsModeration
 						onPendingCountChange={setPendingCommentsCount}
-						onPostCountDelta={handlePostCommentCountDelta}
+						onPostCountSet={handlePostCommentCountSet}
 					/>
 				) : (
 					<ProfileEditor
