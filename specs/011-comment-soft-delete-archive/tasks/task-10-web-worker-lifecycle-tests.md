@@ -1,6 +1,6 @@
 ### Task 10: Worker integration tests & end-to-end verification
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Extend `apps/web/tests/comments.test.mjs` to cover soft delete, archive, restore, permanent delete, bulk moderation, and Empty Trash through the Astro Cloudflare Worker runtime (`workerd`), and run the full backend, migration, static check, and Worker test suite across the worktree.
