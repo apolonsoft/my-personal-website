@@ -1,6 +1,6 @@
 ### Task 06: Admin comment lifecycle & bulk API types
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Extend `apps/web/src/lib/api.ts` with `archived_at`, `deleted_at`, `deleted_by`, `post_comment_count`, `archived_count`, `trash_count`, and request/response types for bulk comment actions and trash purge.

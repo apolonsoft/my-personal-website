@@ -54,6 +54,14 @@ export interface ApiCommentList {
 	next_offset: number | null;
 }
 
+export type ApiCommentDeletedBy = "visitor" | "admin";
+export type ApiCommentBulkAction =
+	| "approve"
+	| "archive"
+	| "trash"
+	| "restore"
+	| "permanent_delete";
+
 export interface ApiAdminComment {
 	id: number;
 	post_id: number;
@@ -66,13 +74,34 @@ export interface ApiAdminComment {
 	created_at: string;
 	updated_at: string;
 	edited_at: string | null;
+	post_comment_count: number;
+	archived_at: string | null;
+	deleted_at: string | null;
+	deleted_by: ApiCommentDeletedBy | null;
 }
 
 export interface ApiAdminCommentList {
 	pending_count: number;
+	archived_count: number;
+	trash_count: number;
 	items: ApiAdminComment[];
 	has_more: boolean;
 	next_offset: number | null;
+}
+
+export interface ApiAffectedPostCommentCount {
+	post_id: number;
+	post_slug: string;
+	comment_count: number;
+}
+
+export interface ApiCommentBulkResult {
+	updated_count: number;
+	affected_posts: ApiAffectedPostCommentCount[];
+}
+
+export interface ApiTrashPurgeResult {
+	deleted_count: number;
 }
 
 export interface AdminProfile {
