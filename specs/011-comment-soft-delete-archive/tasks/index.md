@@ -16,8 +16,8 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 
 ## Frontend & BFF (`apps/web`)
 - [x] **Task 06**: [Admin comment lifecycle & bulk API types](./task-06-web-comment-lifecycle-types.md)
-- [ ] **Task 07**: [Admin CMS comment lifecycle, bulk & trash BFF routes](./task-07-web-cms-comment-lifecycle-routes.md)
-- [ ] **Task 08**: [`CommentsModeration` Archived/Trash tabs, bulk actions & Empty Trash](./task-08-web-comments-moderation-ui.md)
+- [x] **Task 07**: [Admin CMS comment lifecycle, bulk & trash BFF routes](./task-07-web-cms-comment-lifecycle-routes.md)
+- [x] **Task 08**: [`CommentsModeration` Archived/Trash tabs, bulk actions & Empty Trash](./task-08-web-comments-moderation-ui.md)
 - [ ] **Task 09**: [Sync `AdminDashboard` post counts with lifecycle & bulk actions](./task-09-web-admin-dashboard-sync.md)
 
 ## Verification

@@ -1,6 +1,6 @@
 ### Task 08: `CommentsModeration` Archived/Trash tabs, bulk actions & Empty Trash
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Enhance `apps/web/src/components/admin/CommentsModeration.tsx` with `Archived` and `Trash` filter tabs (showing `Pending`, `Archived`, and `Trash` counts), single-row **Archive**, **Restore**, **Move to Trash**, and **Delete permanently** actions, an **Empty Trash** button, row selection checkboxes, and a contextual bulk moderation toolbar.
