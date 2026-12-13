@@ -1,5 +1,6 @@
 """Integration tests for the Blog Posts CRUD endpoints."""
 
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -307,7 +308,24 @@ def test_delete_post_cascades_post_comments(client: TestClient, session: Session
         body="Hello!",
         status="approved",
     )
-    session.add(comment)
+    archived_comment = PostComment(
+        post_id=post_id,
+        visitor_hash="b" * 64,
+        author_name="Archived Reader",
+        body="Archived!",
+        status="approved",
+        archived_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    trashed_comment = PostComment(
+        post_id=post_id,
+        visitor_hash="c" * 64,
+        author_name="Trashed Reader",
+        body="Trashed!",
+        status="pending",
+        deleted_at=datetime(2026, 12, 2, tzinfo=timezone.utc),
+        deleted_by="admin",
+    )
+    session.add_all([comment, archived_comment, trashed_comment])
     session.commit()
 
     delete_res = client.delete("/api/posts/delete-with-comments", headers=AUTH_HEADERS)

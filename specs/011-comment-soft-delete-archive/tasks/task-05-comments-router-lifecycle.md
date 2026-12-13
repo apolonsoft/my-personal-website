@@ -1,6 +1,6 @@
 ### Task 05: Comments router lifecycle/bulk endpoints & integration tests
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/api/src/routers/comments.py` to switch visitor and admin `DELETE` endpoints to soft delete, run automatic archive/purge sweeps on list reads, expose `/archive`, `/restore`, `/permanent`, `/trash`, and `/bulk` endpoints, and add full integration tests in `apps/api/tests/test_comments_api.py` and `apps/api/tests/test_posts.py`.

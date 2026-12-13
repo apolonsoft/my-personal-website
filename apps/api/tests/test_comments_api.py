@@ -366,3 +366,241 @@ def test_admin_moderation_queue_filters_and_delete(
     assert del_res.status_code == 204
     assert del_res.headers["cache-control"] == "private, no-store"
     assert client.get("/api/posts/mod-post").json()["comment_count"] == 0
+
+    # Admin soft-delete moves to Trash (not hard-deleted) and is restorable
+    trash_res = client.get("/api/comments?status=trash", headers=ADMIN_HEADERS)
+    assert trash_res.status_code == 200
+    assert trash_res.json()["trash_count"] == 1
+    assert [i["id"] for i in trash_res.json()["items"]] == [c2["id"]]
+    assert trash_res.json()["items"][0]["deleted_by"] == "admin"
+
+    restore_res = client.post(f"/api/comments/{c2['id']}/restore", headers=ADMIN_HEADERS)
+    assert restore_res.status_code == 200
+    assert restore_res.json()["deleted_at"] is None
+    assert restore_res.json()["status"] == "approved"
+    assert restore_res.json()["post_comment_count"] == 1
+    assert client.get("/api/posts/mod-post").json()["comment_count"] == 1
+
+
+def test_visitor_soft_delete_hides_from_public_preserves_rate_limit_and_restores(
+    client: TestClient,
+    session: Session,
+) -> None:
+    _seed_admin(session)
+    _seed_post(session, slug="visitor-trash-post")
+    vid = str(uuid4())
+
+    c = client.post(
+        "/api/posts/visitor-trash-post/comments",
+        json={"author_name": "Alice", "body": "To trash"},
+        headers={"X-Visitor-Id": vid},
+    ).json()
+    client.post(f"/api/comments/{c['id']}/approve", headers=ADMIN_HEADERS)
+
+    del_res = client.delete(
+        f"/api/posts/visitor-trash-post/comments/{c['id']}",
+        headers={"X-Visitor-Id": vid},
+    )
+    assert del_res.status_code == 204
+
+    # Hidden from public list & comment_count is 0
+    pub = client.get("/api/posts/visitor-trash-post/comments", headers={"X-Visitor-Id": vid}).json()
+    assert pub["comment_count"] == 0
+    assert pub["items"] == []
+    assert pub["my_pending"] == []
+
+    # Repeat PATCH / DELETE returns 404
+    assert (
+        client.patch(
+            f"/api/posts/visitor-trash-post/comments/{c['id']}",
+            json={"body": "Nope"},
+            headers={"X-Visitor-Id": vid},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.delete(
+            f"/api/posts/visitor-trash-post/comments/{c['id']}",
+            headers={"X-Visitor-Id": vid},
+        ).status_code
+        == 404
+    )
+
+    # Rate limit still enforces 30s cooldown
+    assert (
+        client.post(
+            "/api/posts/visitor-trash-post/comments",
+            json={"author_name": "Alice", "body": "Spam retry"},
+            headers={"X-Visitor-Id": vid},
+        ).status_code
+        == 429
+    )
+
+    # Trash shows deleted_by == "visitor" and admin can restore
+    trash = client.get("/api/comments?status=trash", headers=ADMIN_HEADERS).json()
+    assert trash["items"][0]["deleted_by"] == "visitor"
+    restored = client.post(f"/api/comments/{c['id']}/restore", headers=ADMIN_HEADERS)
+    assert restored.status_code == 200
+    assert restored.json()["status"] == "approved"
+    assert restored.json()["post_comment_count"] == 1
+
+
+def test_admin_archive_restore_permanent_delete_and_empty_trash(
+    client: TestClient,
+    session: Session,
+) -> None:
+    _seed_admin(session)
+    _seed_post(session, slug="archive-trash-post")
+    vid1, vid2 = str(uuid4()), str(uuid4())
+
+    c_pend = client.post(
+        "/api/posts/archive-trash-post/comments",
+        json={"author_name": "P", "body": "Pending"},
+        headers={"X-Visitor-Id": vid1},
+    ).json()
+    c_app = client.post(
+        "/api/posts/archive-trash-post/comments",
+        json={"author_name": "A", "body": "Approved"},
+        headers={"X-Visitor-Id": vid2},
+    ).json()
+    client.post(f"/api/comments/{c_app['id']}/approve", headers=ADMIN_HEADERS)
+
+    # Archive approved -> count drops to 0
+    arch_res = client.post(f"/api/comments/{c_app['id']}/archive", headers=ADMIN_HEADERS)
+    assert arch_res.status_code == 200
+    assert arch_res.json()["archived_at"] is not None
+    assert arch_res.json()["post_comment_count"] == 0
+
+    # Archive pending -> approving archived comment returns 409
+    client.post(f"/api/comments/{c_pend['id']}/archive", headers=ADMIN_HEADERS)
+    assert client.post(f"/api/comments/{c_pend['id']}/approve", headers=ADMIN_HEADERS).status_code == 409
+
+    # Restore pending -> stays pending; restore approved -> stays approved
+    assert client.post(f"/api/comments/{c_pend['id']}/restore", headers=ADMIN_HEADERS).json()["status"] == "pending"
+    restored_app = client.post(f"/api/comments/{c_app['id']}/restore", headers=ADMIN_HEADERS).json()
+    assert restored_app["status"] == "approved"
+    assert restored_app["post_comment_count"] == 1
+
+    # Permanent delete on active comment -> 400
+    assert client.delete(f"/api/comments/{c_pend['id']}/permanent", headers=ADMIN_HEADERS).status_code == 400
+
+    # Soft delete both -> permanent delete one -> empty trash for the other
+    client.delete(f"/api/comments/{c_pend['id']}", headers=ADMIN_HEADERS)
+    client.delete(f"/api/comments/{c_app['id']}", headers=ADMIN_HEADERS)
+    assert client.delete(f"/api/comments/{c_pend['id']}/permanent", headers=ADMIN_HEADERS).status_code == 204
+    assert session.get(PostComment, c_pend["id"]) is None
+
+    purge_res = client.delete("/api/comments/trash", headers=ADMIN_HEADERS)
+    assert purge_res.status_code == 200
+    assert purge_res.headers["cache-control"] == "private, no-store"
+    assert purge_res.json() == {"deleted_count": 1}
+    assert session.get(PostComment, c_app["id"]) is None
+
+
+def test_admin_bulk_comments_endpoint(client: TestClient, session: Session) -> None:
+    _seed_admin(session)
+    _seed_post(session, slug="bulk-post")
+    vid1, vid2 = str(uuid4()), str(uuid4())
+
+    c1 = client.post(
+        "/api/posts/bulk-post/comments",
+        json={"author_name": "One", "body": "First"},
+        headers={"X-Visitor-Id": vid1},
+    ).json()
+    c2 = client.post(
+        "/api/posts/bulk-post/comments",
+        json={"author_name": "Two", "body": "Second"},
+        headers={"X-Visitor-Id": vid2},
+    ).json()
+
+    assert client.post("/api/comments/bulk", json={"ids": [c1["id"]], "action": "approve"}).status_code == 401
+    assert (
+        client.post(
+            "/api/comments/bulk", json={"ids": [], "action": "approve"}, headers=ADMIN_HEADERS
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/comments/bulk", json={"ids": [c1["id"]], "action": "invalid"}, headers=ADMIN_HEADERS
+        ).status_code
+        == 422
+    )
+
+    ids = [c1["id"], c2["id"]]
+    for action, expected_count in [
+        ("approve", 2),
+        ("archive", 0),
+        ("restore", 2),
+        ("trash", 0),
+    ]:
+        res = client.post("/api/comments/bulk", json={"ids": ids, "action": action}, headers=ADMIN_HEADERS)
+        assert res.status_code == 200
+        assert res.headers["cache-control"] == "private, no-store"
+        body = res.json()
+        assert body["updated_count"] == 2
+        assert body["affected_posts"][0]["post_slug"] == "bulk-post"
+        assert body["affected_posts"][0]["comment_count"] == expected_count
+
+    perm_res = client.post(
+        "/api/comments/bulk",
+        json={"ids": ids, "action": "permanent_delete"},
+        headers=ADMIN_HEADERS,
+    )
+    assert perm_res.status_code == 200
+    assert perm_res.json()["updated_count"] == 2
+    assert session.get(PostComment, c1["id"]) is None
+    assert session.get(PostComment, c2["id"]) is None
+
+
+def test_automatic_archive_and_trash_purge_sweeps_on_list_reads(
+    client: TestClient,
+    session: Session,
+    monkeypatch,
+) -> None:
+    _seed_admin(session)
+    post = _seed_post(session, slug="sweep-post")
+    now = datetime.now(timezone.utc)
+
+    old_comment = PostComment(
+        post_id=post.id,
+        visitor_hash="1" * 64,
+        author_name="Old",
+        body="Stale comment",
+        status="approved",
+        created_at=now - timedelta(days=95),
+        updated_at=now - timedelta(days=95),
+    )
+    expired_trash = PostComment(
+        post_id=post.id,
+        visitor_hash="2" * 64,
+        author_name="Expired",
+        body="Expired trash",
+        status="pending",
+        deleted_at=now - timedelta(days=35),
+        deleted_by="admin",
+    )
+    session.add_all([old_comment, expired_trash])
+    post.comment_count = 1
+    session.add(post)
+    session.commit()
+    session.refresh(old_comment)
+    session.refresh(expired_trash)
+
+    monkeypatch.setenv("COMMENT_ARCHIVE_AFTER_DAYS", "90")
+    monkeypatch.setenv("COMMENT_TRASH_RETENTION_DAYS", "30")
+
+    # Public GET triggers auto-archive sweep and refreshes post.comment_count
+    pub_res = client.get("/api/posts/sweep-post/comments")
+    assert pub_res.status_code == 200
+    assert pub_res.json()["comment_count"] == 0
+    assert pub_res.json()["items"] == []
+
+    # Admin GET triggers trash purge sweep
+    admin_res = client.get("/api/comments?status=trash", headers=ADMIN_HEADERS)
+    assert admin_res.status_code == 200
+    assert admin_res.json()["trash_count"] == 0
+    assert admin_res.json()["archived_count"] == 1
+    expired_id = expired_trash.id
+    session.expire_all()
+    assert session.get(PostComment, expired_id) is None
