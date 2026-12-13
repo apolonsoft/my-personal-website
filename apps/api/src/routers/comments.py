@@ -17,6 +17,7 @@ from comments import (
     list_admin_comments,
     list_public_comments,
     send_moderation_alert,
+    to_admin_comment_read,
     to_comment_read,
     update_own_comment,
 )
@@ -273,20 +274,7 @@ async def admin_approve_comment(
 
     approved = approve_comment(session, comment)
     response.headers["Cache-Control"] = PRIVATE_NO_STORE
-    assert approved.id is not None
-    return AdminCommentRead(
-        id=approved.id,
-        post_id=approved.post_id,
-        post_slug=post.slug,
-        post_title=post.title,
-        author_name=approved.author_name,
-        body=approved.body,
-        is_author=approved.is_author,
-        status=approved.status,  # type: ignore[arg-type]
-        created_at=approved.created_at,
-        updated_at=approved.updated_at,
-        edited_at=approved.edited_at,
-    )
+    return to_admin_comment_read(approved, post.slug, post.title)
 
 
 @router.delete("/api/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
