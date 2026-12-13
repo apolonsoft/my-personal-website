@@ -1,6 +1,6 @@
 ### Task 12: `PostComments` React island & mount on `BlogPost.astro`
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/components/PostComments.tsx` and mount it in `apps/web/src/layouts/BlogPost.astro` below the article body (and above the "Back to the blog" footer link).

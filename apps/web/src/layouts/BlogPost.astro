@@ -2,6 +2,7 @@
 import Page from "./Page.astro";
 import PostMeta from "../components/PostMeta.astro";
 import PostEngagement from "../components/PostEngagement";
+import PostComments from "../components/PostComments";
 import Icon from "../components/Icon.astro";
 import { profile } from "../constants";
 import { buildBlogPostingJsonLd } from "../lib/seo";
@@ -15,10 +16,25 @@ export interface Props {
 	category: string;
 	heroImage: string;
 	imageAlt: string;
+	commentsEnabled?: boolean;
 }
 
-const { slug, title, description, pubDate, updatedDate, category, heroImage, imageAlt } =
-	Astro.props;
+const {
+	slug,
+	title,
+	description,
+	pubDate,
+	updatedDate,
+	category,
+	heroImage,
+	imageAlt,
+	commentsEnabled = true,
+} = Astro.props;
+const turnstileSiteKey = String(
+	Astro.locals?.runtime?.env?.PUBLIC_TURNSTILE_SITEKEY ??
+		import.meta.env.PUBLIC_TURNSTILE_SITEKEY ??
+		"",
+);
 const site = Astro.site ?? new URL("https://www.apolonsoft.dev");
 const jsonLd = slug
 	? buildBlogPostingJsonLd(site, slug, {
@@ -78,6 +94,16 @@ const jsonLd = slug
 			<slot />
 		</div>
 	</article>
+	{slug && (
+		<section class="mx-auto mt-16 max-w-[42rem] border-t border-studio-ink/15 pt-10">
+			<PostComments
+				slug={slug}
+				initialCommentsEnabled={commentsEnabled}
+				turnstileSiteKey={turnstileSiteKey}
+				client:load
+			/>
+		</section>
+	)}
 	<div class="mx-auto mt-16 max-w-[42rem]">
 		<a
 			class="inline-flex items-center gap-2 rounded-lg bg-studio-ink px-6 py-4 font-medium text-white hover:opacity-85"
