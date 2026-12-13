@@ -5,6 +5,7 @@ import { proxyAuthenticatedRequest } from "../../../../lib/session";
 export const prerender = false;
 
 const ID_RE = /^[1-9]\d*$/;
+const ALLOWED_ACTIONS = new Set(["approve", "archive", "restore"]);
 
 function jsonError(status: number, detail: string): Response {
 	return new Response(JSON.stringify({ detail }), {
@@ -22,15 +23,21 @@ export const POST: APIRoute = async ({ params, request, locals, cookies }) => {
 		return jsonError(400, "Invalid comment id.");
 	}
 
+	const url = new URL(request.url);
+	const action = url.searchParams.get("action") ?? "approve";
+	if (!ALLOWED_ACTIONS.has(action)) {
+		return jsonError(400, "Invalid comment action.");
+	}
+
 	try {
 		const response = await proxyAuthenticatedRequest(
 			locals,
 			cookies,
-			`/api/comments/${id}/approve`,
+			`/api/comments/${id}/${action}`,
 			{ method: "POST" },
 		);
 		if (response.ok) {
-			let postSlug = new URL(request.url).searchParams.get("post_slug");
+			let postSlug = url.searchParams.get("post_slug");
 			try {
 				const data = (await response.clone().json()) as { post_slug?: string };
 				if (data.post_slug) {
@@ -54,16 +61,18 @@ export const DELETE: APIRoute = async ({ params, request, locals, cookies }) => 
 		return jsonError(400, "Invalid comment id.");
 	}
 
+	const url = new URL(request.url);
+	const permanent = url.searchParams.get("permanent") === "true";
+
 	try {
 		const response = await proxyAuthenticatedRequest(
 			locals,
 			cookies,
-			`/api/comments/${id}`,
+			permanent ? `/api/comments/${id}/permanent` : `/api/comments/${id}`,
 			{ method: "DELETE" },
 		);
 		if (response.ok) {
-			const postSlug = new URL(request.url).searchParams.get("post_slug");
-			purgePublicCache(locals, request.url, [postSlug]);
+			purgePublicCache(locals, request.url, [url.searchParams.get("post_slug")]);
 		}
 		response.headers.set("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
 		return response;
