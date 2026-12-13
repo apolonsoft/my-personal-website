@@ -1,6 +1,6 @@
 ### Task 11: Display approved comment counts in `PostMeta` & `/blog/` cards
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Extend `EngagementStats` in `apps/web/src/lib/engagement.ts`, map `comment_count` and `comments_enabled` in `apps/web/src/lib/posts.ts`, and render the approved comment count in `apps/web/src/components/PostMeta.astro`.

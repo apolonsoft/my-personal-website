@@ -4,6 +4,7 @@ export interface EngagementStats {
 	views: number;
 	likes: number;
 	dislikes: number;
+	comments?: number;
 }
 
 export interface EngagementState extends EngagementStats {
