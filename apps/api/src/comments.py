@@ -141,7 +141,11 @@ def to_comment_read(comment: PostComment, visitor_hash: Optional[str]) -> Commen
 
 
 def to_admin_comment_read(
-    comment: PostComment, post_slug: str, post_title: str
+    comment: PostComment,
+    post_slug: str,
+    post_title: str,
+    *,
+    post_comment_count: int = 0,
 ) -> AdminCommentRead:
     """Convert a PostComment row and post metadata to AdminCommentRead."""
     assert comment.id is not None
@@ -157,6 +161,10 @@ def to_admin_comment_read(
         created_at=comment.created_at,
         updated_at=comment.updated_at,
         edited_at=comment.edited_at,
+        post_comment_count=post_comment_count,
+        archived_at=comment.archived_at,
+        deleted_at=comment.deleted_at,
+        deleted_by=comment.deleted_by,  # type: ignore[arg-type]
     )
 
 

@@ -20,6 +20,8 @@ class Settings:
     email_from: str
     email_from_name: str
     frontend_url: str
+    comment_archive_after_days: int = 90
+    comment_trash_retention_days: int = 30
 
 
 def _read_env_value(env: Any, key: str, default: str = "") -> str:
@@ -31,11 +33,11 @@ def _read_env_value(env: Any, key: str, default: str = "") -> str:
     return os.environ.get(key, default)
 
 
-def _read_int_env(env: Any, key: str, default: int) -> int:
+def _read_int_env(env: Any, key: str, default: int, *, min_value: int = 1) -> int:
     raw = _read_env_value(env, key, str(default))
     try:
         parsed = int(raw)
-        return parsed if parsed > 0 else default
+        return parsed if parsed >= min_value else default
     except ValueError:
         return default
 
@@ -55,4 +57,8 @@ def get_settings(request: Request | None = None) -> Settings:
         email_from=_read_env_value(env, "EMAIL_FROM", "noreply@apolonsoft.dev"),
         email_from_name=_read_env_value(env, "EMAIL_FROM_NAME", "Apolonsoft"),
         frontend_url=_read_env_value(env, "FRONTEND_URL", "https://www.apolonsoft.dev").rstrip("/"),
+        comment_archive_after_days=_read_int_env(env, "COMMENT_ARCHIVE_AFTER_DAYS", 90, min_value=0),
+        comment_trash_retention_days=_read_int_env(
+            env, "COMMENT_TRASH_RETENTION_DAYS", 30, min_value=0
+        ),
     )

@@ -104,6 +104,9 @@ class PostComment(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow, index=True)
     updated_at: datetime = Field(default_factory=utcnow)
     edited_at: Optional[datetime] = Field(default=None)
+    archived_at: Optional[datetime] = Field(default=None, index=True)
+    deleted_at: Optional[datetime] = Field(default=None, index=True)
+    deleted_by: Optional[str] = Field(default=None, max_length=16)
 
 
 class PostCreate(SQLModel):
@@ -198,6 +201,8 @@ class EngagementRead(SQLModel):
 
 
 CommentStatus = Literal["pending", "approved"]
+CommentDeletedBy = Literal["visitor", "admin"]
+CommentBulkAction = Literal["approve", "archive", "trash", "restore", "permanent_delete"]
 
 
 class CommentCreate(SQLModel):
@@ -256,15 +261,49 @@ class AdminCommentRead(SQLModel):
     created_at: datetime
     updated_at: datetime
     edited_at: Optional[datetime] = None
+    post_comment_count: int = 0
+    archived_at: Optional[datetime] = None
+    deleted_at: Optional[datetime] = None
+    deleted_by: Optional[CommentDeletedBy] = None
 
 
 class AdminCommentListResponse(SQLModel):
     """Paginated admin moderation list with total pending count."""
 
     pending_count: int
+    archived_count: int = 0
+    trash_count: int = 0
     items: list[AdminCommentRead]
     has_more: bool
     next_offset: Optional[int] = None
+
+
+class AffectedPostCommentCount(SQLModel):
+    """Updated approved comment_count for a post after a comment mutation."""
+
+    post_id: int
+    post_slug: str
+    comment_count: int
+
+
+class BulkCommentActionRequest(SQLModel):
+    """Payload for applying a moderation/lifecycle action to multiple comments."""
+
+    ids: list[int] = Field(min_length=1, max_length=100)
+    action: CommentBulkAction
+
+
+class BulkCommentActionResponse(SQLModel):
+    """Result summary for a bulk comment action."""
+
+    updated_count: int
+    affected_posts: list[AffectedPostCommentCount]
+
+
+class TrashPurgeResponse(SQLModel):
+    """Result summary for emptying comment trash."""
+
+    deleted_count: int
 
 
 class ImageAssetRead(SQLModel):
