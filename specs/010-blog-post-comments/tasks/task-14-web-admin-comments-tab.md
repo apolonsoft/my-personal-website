@@ -1,6 +1,6 @@
 ### Task 14: Comments moderation tab in `AdminDashboard`
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/components/admin/CommentsModeration.tsx` and wire a **Comments** tab (with live pending count indicator) into `apps/web/src/components/admin/AdminDashboard.tsx`.

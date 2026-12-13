@@ -23,7 +23,7 @@ Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 - [x] **Task 11**: [Display approved comment counts in `PostMeta` & `/blog/` cards](./task-11-web-post-stats-and-meta.md)
 - [x] **Task 12**: [`PostComments` React island & mount on `BlogPost.astro`](./task-12-web-post-comments-island.md)
 - [x] **Task 13**: [Comment count & `comments_enabled` toggle in `PostEditorModal`](./task-13-web-admin-editor-toggle.md)
-- [ ] **Task 14**: [Comments moderation tab in `AdminDashboard`](./task-14-web-admin-comments-tab.md)
+- [x] **Task 14**: [Comments moderation tab in `AdminDashboard`](./task-14-web-admin-comments-tab.md)
 
 ## Verification
 - [ ] **Task 15**: [Worker integration tests & end-to-end verification](./task-15-web-worker-tests.md)
