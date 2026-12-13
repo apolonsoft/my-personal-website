@@ -1,6 +1,6 @@
 ### Task 07: Admin CMS comment lifecycle, bulk & trash BFF routes
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/web/src/pages/api/cms/comments/[id].ts` to support `approve`, `archive`, `restore`, and `permanent` delete actions, and create `apps/web/src/pages/api/cms/comments/bulk.ts` and `apps/web/src/pages/api/cms/comments/trash.ts` with `Cache-Control: private, no-store` and public cache purging.
