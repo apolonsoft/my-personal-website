@@ -4,17 +4,21 @@ from datetime import datetime, timedelta, timezone
 import html
 import logging
 import re
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import HTTPException, Request, status
-from sqlalchemy import func, update
-from sqlmodel import Session, select
+from sqlalchemy import delete, func, update
+from sqlmodel import Session, col, select
 
 from config import get_settings
 from email_service import EmailMessage, EmailSender
 from models import (
     AdminCommentListResponse,
     AdminCommentRead,
+    AffectedPostCommentCount,
+    BulkCommentActionResponse,
+    CommentBulkAction,
+    CommentDeletedBy,
     CommentListResponse,
     CommentRead,
     Post,
@@ -75,11 +79,23 @@ def normalize_comment_body(raw: str) -> str:
     return normalized
 
 
+def _active_comment_clauses() -> tuple[Any, ...]:
+    """Return SQLAlchemy filter clauses matching active (non-trashed, non-archived) comments."""
+    return (
+        col(PostComment.deleted_at).is_(None),
+        col(PostComment.archived_at).is_(None),
+    )
+
+
 def recompute_comment_count(session: Session, post_id: int) -> int:
-    """Atomically recompute posts.comment_count from approved post_comments rows."""
+    """Atomically recompute posts.comment_count from active approved post_comments rows."""
     approved_sq = (
         select(func.count(PostComment.id))
-        .where(PostComment.post_id == post_id, PostComment.status == "approved")
+        .where(
+            PostComment.post_id == post_id,
+            PostComment.status == "approved",
+            *_active_comment_clauses(),
+        )
         .scalar_subquery()
     )
     session.execute(
@@ -189,6 +205,7 @@ def list_public_comments(
                 PostComment.status == "pending",
                 PostComment.visitor_hash == visitor_hash,
                 PostComment.is_author == False,  # noqa: E712
+                *_active_comment_clauses(),
             )
             .order_by(PostComment.created_at.desc(), PostComment.id.desc())
         ).all()
@@ -196,7 +213,11 @@ def list_public_comments(
 
     approved_rows = session.exec(
         select(PostComment)
-        .where(PostComment.post_id == post.id, PostComment.status == "approved")
+        .where(
+            PostComment.post_id == post.id,
+            PostComment.status == "approved",
+            *_active_comment_clauses(),
+        )
         .order_by(PostComment.created_at.desc(), PostComment.id.desc())
         .offset(offset)
         .limit(limit + 1)
@@ -322,22 +343,51 @@ def delete_comment_and_recompute(session: Session, comment: PostComment) -> None
 
 def list_admin_comments(
     session: Session,
-    status_filter: Literal["pending", "approved", "all"] = "pending",
+    status_filter: Literal["pending", "approved", "archived", "trash", "all"] = "pending",
     limit: int = DEFAULT_PAGE_SIZE,
     offset: int = 0,
 ) -> AdminCommentListResponse:
     """List comments with associated post metadata for the admin moderation queue."""
     pending_count = int(
         session.exec(
-            select(func.count(PostComment.id)).where(PostComment.status == "pending")
+            select(func.count(PostComment.id)).where(
+                PostComment.status == "pending",
+                *_active_comment_clauses(),
+            )
+        ).one()
+    )
+    archived_count = int(
+        session.exec(
+            select(func.count(PostComment.id)).where(
+                col(PostComment.deleted_at).is_(None),
+                col(PostComment.archived_at).is_not(None),
+            )
+        ).one()
+    )
+    trash_count = int(
+        session.exec(
+            select(func.count(PostComment.id)).where(
+                col(PostComment.deleted_at).is_not(None),
+            )
         ).one()
     )
 
-    statement = select(PostComment, Post.slug, Post.title).join(
+    statement = select(PostComment, Post.slug, Post.title, Post.comment_count).join(
         Post, PostComment.post_id == Post.id
     )
-    if status_filter != "all":
-        statement = statement.where(PostComment.status == status_filter)
+    if status_filter == "pending":
+        statement = statement.where(PostComment.status == "pending", *_active_comment_clauses())
+    elif status_filter == "approved":
+        statement = statement.where(PostComment.status == "approved", *_active_comment_clauses())
+    elif status_filter == "archived":
+        statement = statement.where(
+            col(PostComment.deleted_at).is_(None),
+            col(PostComment.archived_at).is_not(None),
+        )
+    elif status_filter == "trash":
+        statement = statement.where(col(PostComment.deleted_at).is_not(None))
+    else:  # "all": active + archived, keeping Trash isolated
+        statement = statement.where(col(PostComment.deleted_at).is_(None))
 
     rows = session.exec(
         statement.order_by(PostComment.created_at.desc(), PostComment.id.desc())
@@ -346,11 +396,15 @@ def list_admin_comments(
     ).all()
     has_more = len(rows) > limit
     items = [
-        to_admin_comment_read(comment, post_slug, post_title)
-        for comment, post_slug, post_title in rows[:limit]
+        to_admin_comment_read(
+            comment, post_slug, post_title, post_comment_count=int(post_comment_count)
+        )
+        for comment, post_slug, post_title, post_comment_count in rows[:limit]
     ]
     return AdminCommentListResponse(
         pending_count=pending_count,
+        archived_count=archived_count,
+        trash_count=trash_count,
         items=items,
         has_more=has_more,
         next_offset=(offset + limit) if has_more else None,
@@ -358,7 +412,12 @@ def list_admin_comments(
 
 
 def approve_comment(session: Session, comment: PostComment) -> PostComment:
-    """Approve a pending comment (preserving edited_at) and recompute comment_count."""
+    """Approve an active pending comment (preserving edited_at) and recompute comment_count."""
+    if comment.deleted_at is not None or comment.archived_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Restore comment before approving.",
+        )
     comment.status = "approved"
     comment.updated_at = utcnow()
     session.add(comment)
@@ -367,6 +426,216 @@ def approve_comment(session: Session, comment: PostComment) -> PostComment:
     session.commit()
     session.refresh(comment)
     return comment
+
+
+def soft_delete_comment(
+    session: Session, comment: PostComment, deleted_by: CommentDeletedBy
+) -> PostComment:
+    """Move a comment to Trash, clear archived_at, and recompute comment_count."""
+    if comment.deleted_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Comment is already in Trash.",
+        )
+    now = utcnow()
+    comment.deleted_at = now
+    comment.deleted_by = deleted_by
+    comment.archived_at = None
+    comment.updated_at = now
+    session.add(comment)
+    session.flush()
+    recompute_comment_count(session, comment.post_id)
+    session.commit()
+    session.refresh(comment)
+    return comment
+
+
+def archive_comment(session: Session, comment: PostComment) -> PostComment:
+    """Archive a non-trashed comment and recompute comment_count."""
+    if comment.deleted_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Restore comment from Trash before archiving.",
+        )
+    if comment.archived_at is not None:
+        return comment
+    now = utcnow()
+    comment.archived_at = now
+    comment.updated_at = now
+    session.add(comment)
+    session.flush()
+    recompute_comment_count(session, comment.post_id)
+    session.commit()
+    session.refresh(comment)
+    return comment
+
+
+def restore_comment(session: Session, comment: PostComment) -> PostComment:
+    """Restore an archived or trashed comment to its prior moderation status."""
+    now = utcnow()
+    comment.deleted_at = None
+    comment.deleted_by = None
+    comment.archived_at = None
+    comment.updated_at = now
+    session.add(comment)
+    session.flush()
+    recompute_comment_count(session, comment.post_id)
+    session.commit()
+    session.refresh(comment)
+    return comment
+
+
+def permanently_delete_comment(session: Session, comment: PostComment) -> None:
+    """Permanently delete a comment that is already in Trash."""
+    if comment.deleted_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only trashed comments can be permanently deleted.",
+        )
+    session.delete(comment)
+    session.commit()
+
+
+def empty_trash(session: Session) -> int:
+    """Permanently delete all trashed comments and return the deleted count."""
+    result = session.execute(
+        delete(PostComment).where(col(PostComment.deleted_at).is_not(None))
+    )
+    session.commit()
+    return int(result.rowcount or 0)
+
+
+def apply_bulk_comment_action(
+    session: Session,
+    comment_ids: list[int],
+    action: CommentBulkAction,
+) -> BulkCommentActionResponse:
+    """Apply a moderation or lifecycle action to selected comments in one transaction."""
+    unique_ids = list(dict.fromkeys(comment_ids))
+    if not unique_ids:
+        return BulkCommentActionResponse(updated_count=0, affected_posts=[])
+
+    rows = session.exec(
+        select(PostComment).where(col(PostComment.id).in_(unique_ids))
+    ).all()
+    if not rows:
+        return BulkCommentActionResponse(updated_count=0, affected_posts=[])
+
+    now = utcnow()
+    updated_count = 0
+    affected_post_ids: set[int] = set()
+
+    for comment in rows:
+        if action == "approve":
+            if (
+                comment.deleted_at is None
+                and comment.archived_at is None
+                and comment.status != "approved"
+            ):
+                comment.status = "approved"
+                comment.updated_at = now
+                session.add(comment)
+                updated_count += 1
+                affected_post_ids.add(comment.post_id)
+        elif action == "archive":
+            if comment.deleted_at is None and comment.archived_at is None:
+                comment.archived_at = now
+                comment.updated_at = now
+                session.add(comment)
+                updated_count += 1
+                affected_post_ids.add(comment.post_id)
+        elif action == "trash":
+            if comment.deleted_at is None:
+                comment.deleted_at = now
+                comment.deleted_by = "admin"
+                comment.archived_at = None
+                comment.updated_at = now
+                session.add(comment)
+                updated_count += 1
+                affected_post_ids.add(comment.post_id)
+        elif action == "restore":
+            if comment.deleted_at is not None or comment.archived_at is not None:
+                comment.deleted_at = None
+                comment.deleted_by = None
+                comment.archived_at = None
+                comment.updated_at = now
+                session.add(comment)
+                updated_count += 1
+                affected_post_ids.add(comment.post_id)
+        elif action == "permanent_delete":
+            if comment.deleted_at is not None:
+                session.delete(comment)
+                updated_count += 1
+                affected_post_ids.add(comment.post_id)
+
+    affected_posts: list[AffectedPostCommentCount] = []
+    if updated_count > 0:
+        session.flush()
+        posts = session.exec(
+            select(Post).where(col(Post.id).in_(sorted(affected_post_ids))).order_by(col(Post.id))
+        ).all()
+        for post in posts:
+            if post.id is not None:
+                count = recompute_comment_count(session, post.id)
+                affected_posts.append(
+                    AffectedPostCommentCount(
+                        post_id=post.id,
+                        post_slug=post.slug,
+                        comment_count=count,
+                    )
+                )
+        session.commit()
+
+    return BulkCommentActionResponse(updated_count=updated_count, affected_posts=affected_posts)
+
+
+def archive_stale_comments(session: Session, now: datetime, archive_after_days: int) -> int:
+    """Auto-archive active comments older than archive_after_days and recompute counts."""
+    if archive_after_days <= 0:
+        return 0
+    now_utc = _as_utc(now)
+    cutoff = now_utc - timedelta(days=archive_after_days)
+    affected_post_ids = session.exec(
+        select(PostComment.post_id)
+        .where(
+            *_active_comment_clauses(),
+            PostComment.created_at <= cutoff,
+        )
+        .distinct()
+    ).all()
+    if not affected_post_ids:
+        return 0
+
+    result = session.execute(
+        update(PostComment)
+        .where(
+            *_active_comment_clauses(),
+            PostComment.created_at <= cutoff,
+        )
+        .values(archived_at=now_utc, updated_at=now_utc)
+    )
+    session.flush()
+    for post_id in affected_post_ids:
+        recompute_comment_count(session, post_id)
+    session.commit()
+    return int(result.rowcount or 0)
+
+
+def purge_expired_trash(session: Session, now: datetime, retention_days: int) -> int:
+    """Permanently delete trashed comments older than retention_days."""
+    if retention_days <= 0:
+        return 0
+    cutoff = _as_utc(now) - timedelta(days=retention_days)
+    result = session.execute(
+        delete(PostComment).where(
+            col(PostComment.deleted_at).is_not(None),
+            col(PostComment.deleted_at) <= cutoff,
+        )
+    )
+    purged = int(result.rowcount or 0)
+    if purged > 0:
+        session.commit()
+    return purged
 
 
 async def send_moderation_alert(

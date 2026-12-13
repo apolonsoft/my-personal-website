@@ -13,16 +13,24 @@ from comments import (
     COOLDOWN_SECONDS,
     HOURLY_LIMIT,
     approve_comment,
+    apply_bulk_comment_action,
+    archive_comment,
+    archive_stale_comments,
     check_guest_rate_limit,
     create_author_comment,
     create_guest_comment,
     delete_comment_and_recompute,
+    empty_trash,
     list_admin_comments,
     list_public_comments,
     normalize_author_name,
     normalize_comment_body,
+    permanently_delete_comment,
+    purge_expired_trash,
     recompute_comment_count,
+    restore_comment,
     send_moderation_alert,
+    soft_delete_comment,
     to_comment_read,
     update_own_comment,
 )
@@ -321,3 +329,296 @@ def test_send_moderation_alert_escapes_html_and_swallows_errors(
 
     # Must not raise
     asyncio.run(send_moderation_alert(req, session, BrokenSender(), post, comment))
+
+
+def test_soft_delete_comment_hides_from_public_and_keeps_rate_limit(session: Session) -> None:
+    post = _make_post(session)
+    visitor_hash = "v" * 64
+    comment = create_guest_comment(session, post, visitor_hash, "Reader", "Hello world")
+
+    # Pending comment is visible in my_pending before soft delete
+    before_approve = list_public_comments(
+        session, post, visitor_hash, is_admin=False, admin_name=None
+    )
+    assert len(before_approve.my_pending) == 1
+
+    approved = approve_comment(session, comment)
+    session.refresh(post)
+    assert post.comment_count == 1
+
+    trashed = soft_delete_comment(session, approved, "visitor")
+    session.refresh(post)
+    assert trashed.deleted_at is not None
+    assert trashed.deleted_by == "visitor"
+    assert trashed.archived_at is None
+    assert post.comment_count == 0
+
+    public_after = list_public_comments(
+        session, post, visitor_hash, is_admin=False, admin_name=None
+    )
+    assert public_after.items == []
+    assert public_after.my_pending == []
+
+    with pytest.raises(HTTPException) as repeat_exc:
+        soft_delete_comment(session, trashed, "visitor")
+    assert repeat_exc.value.status_code == 409
+
+    # Rate limit still sees the soft-deleted row
+    with pytest.raises(HTTPException) as rate_exc:
+        check_guest_rate_limit(session, visitor_hash, datetime.now(timezone.utc))
+    assert rate_exc.value.status_code == 429
+
+
+def test_archive_and_restore_preserves_prior_status_and_updates_counts(session: Session) -> None:
+    post = _make_post(session)
+    c_pend = PostComment(
+        post_id=post.id,
+        visitor_hash="p" * 64,
+        author_name="Pending User",
+        body="Pending body",
+        status="pending",
+    )
+    c_app = PostComment(
+        post_id=post.id,
+        visitor_hash="a" * 64,
+        author_name="Approved User",
+        body="Approved body",
+        status="approved",
+    )
+    session.add_all([c_pend, c_app])
+    session.commit()
+    session.refresh(c_pend)
+    session.refresh(c_app)
+    recompute_comment_count(session, post.id)
+    session.commit()
+    session.refresh(post)
+    assert post.comment_count == 1
+
+    # Archive both
+    archived_app = archive_comment(session, c_app)
+    session.refresh(post)
+    assert archived_app.archived_at is not None
+    assert post.comment_count == 0
+
+    # Idempotent re-archive
+    assert archive_comment(session, archived_app).archived_at == archived_app.archived_at
+
+    archived_pend = archive_comment(session, c_pend)
+    assert archived_pend.archived_at is not None
+    assert archived_pend.status == "pending"
+
+    # Approving an archived comment is rejected (409)
+    with pytest.raises(HTTPException) as approve_exc:
+        approve_comment(session, archived_pend)
+    assert approve_exc.value.status_code == 409
+
+    archived_list = list_admin_comments(session, "archived")
+    assert archived_list.pending_count == 0
+    assert archived_list.archived_count == 2
+    assert archived_list.trash_count == 0
+    assert len(archived_list.items) == 2
+
+    all_list = list_admin_comments(session, "all")
+    assert len(all_list.items) == 2
+
+    # Restore preserves exact prior status
+    restored_app = restore_comment(session, archived_app)
+    session.refresh(post)
+    assert restored_app.archived_at is None
+    assert restored_app.status == "approved"
+    assert post.comment_count == 1
+
+    restored_pend = restore_comment(session, archived_pend)
+    session.refresh(post)
+    assert restored_pend.archived_at is None
+    assert restored_pend.status == "pending"
+    assert post.comment_count == 1
+
+    # Soft-deleting an archived comment clears archived_at; archiving trashed raises 409
+    archive_comment(session, restored_app)
+    trashed = soft_delete_comment(session, restored_app, "admin")
+    assert trashed.deleted_at is not None
+    assert trashed.deleted_by == "admin"
+    assert trashed.archived_at is None
+
+    with pytest.raises(HTTPException) as archive_trashed_exc:
+        archive_comment(session, trashed)
+    assert archive_trashed_exc.value.status_code == 409
+
+    restored_from_trash = restore_comment(session, trashed)
+    session.refresh(post)
+    assert restored_from_trash.deleted_at is None
+    assert restored_from_trash.deleted_by is None
+    assert restored_from_trash.status == "approved"
+    assert post.comment_count == 1
+
+
+def test_permanently_delete_comment_guard_and_empty_trash(session: Session) -> None:
+    post = _make_post(session)
+    c1 = PostComment(post_id=post.id, visitor_hash="1" * 64, author_name="A", body="One")
+    c2 = PostComment(post_id=post.id, visitor_hash="2" * 64, author_name="B", body="Two")
+    session.add_all([c1, c2])
+    session.commit()
+    session.refresh(c1)
+    session.refresh(c2)
+
+    with pytest.raises(HTTPException) as guard_exc:
+        permanently_delete_comment(session, c1)
+    assert guard_exc.value.status_code == 400
+
+    soft_delete_comment(session, c1, "admin")
+    soft_delete_comment(session, c2, "visitor")
+
+    permanently_delete_comment(session, c1)
+    assert session.get(PostComment, c1.id) is None
+    assert session.get(PostComment, c2.id) is not None
+
+    purged = empty_trash(session)
+    assert purged == 1
+    assert session.get(PostComment, c2.id) is None
+
+
+def test_apply_bulk_comment_action_across_mixed_states(session: Session) -> None:
+    post = _make_post(session)
+    now = datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc)
+    c_pend = PostComment(post_id=post.id, visitor_hash="1" * 64, author_name="A", body="Pend", status="pending")
+    c_app = PostComment(post_id=post.id, visitor_hash="2" * 64, author_name="B", body="App", status="approved")
+    c_arch = PostComment(
+        post_id=post.id,
+        visitor_hash="3" * 64,
+        author_name="C",
+        body="Arch",
+        status="pending",
+        archived_at=now,
+    )
+    c_trash = PostComment(
+        post_id=post.id,
+        visitor_hash="4" * 64,
+        author_name="D",
+        body="Trash",
+        status="approved",
+        deleted_at=now,
+        deleted_by="admin",
+    )
+    session.add_all([c_pend, c_app, c_arch, c_trash])
+    session.commit()
+    for c in (c_pend, c_app, c_arch, c_trash):
+        session.refresh(c)
+
+    # Approve skips already-approved, archived, and trashed
+    res_approve = apply_bulk_comment_action(
+        session, [c_pend.id, c_app.id, c_arch.id, c_trash.id], "approve"
+    )
+    assert res_approve.updated_count == 1
+    assert res_approve.affected_posts[0].comment_count == 2
+
+    # Archive skips trashed
+    res_archive = apply_bulk_comment_action(session, [c_pend.id, c_app.id, c_trash.id], "archive")
+    assert res_archive.updated_count == 2
+    assert res_archive.affected_posts[0].comment_count == 0
+
+    # Restore brings back c_pend (now approved) and c_trash (approved)
+    res_restore = apply_bulk_comment_action(session, [c_pend.id, c_trash.id], "restore")
+    assert res_restore.updated_count == 2
+    assert res_restore.affected_posts[0].comment_count == 2
+
+    # Trash c_pend (active), c_app (archived), and c_trash (restored active)
+    res_trash = apply_bulk_comment_action(session, [c_pend.id, c_app.id, c_trash.id], "trash")
+    assert res_trash.updated_count == 3
+    assert res_trash.affected_posts[0].comment_count == 0
+
+    # Permanent delete only deletes trashed (c_pend), ignores non-trashed (c_arch)
+    res_perm = apply_bulk_comment_action(session, [c_pend.id, c_arch.id], "permanent_delete")
+    assert res_perm.updated_count == 1
+    assert session.get(PostComment, c_pend.id) is None
+    assert session.get(PostComment, c_arch.id) is not None
+
+
+def test_archive_stale_comments_and_disabled_zero(session: Session) -> None:
+    post = _make_post(session)
+    now = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+    old_active = PostComment(
+        post_id=post.id,
+        visitor_hash="1" * 64,
+        author_name="Old",
+        body="Old active",
+        status="approved",
+        created_at=now - timedelta(days=95),
+        updated_at=now - timedelta(days=95),
+    )
+    recent_active = PostComment(
+        post_id=post.id,
+        visitor_hash="2" * 64,
+        author_name="Recent",
+        body="Recent active",
+        status="approved",
+        created_at=now - timedelta(days=10),
+        updated_at=now - timedelta(days=10),
+    )
+    old_trashed = PostComment(
+        post_id=post.id,
+        visitor_hash="3" * 64,
+        author_name="Trashed",
+        body="Old trashed",
+        status="approved",
+        created_at=now - timedelta(days=95),
+        updated_at=now - timedelta(days=95),
+        deleted_at=now - timedelta(days=1),
+        deleted_by="admin",
+    )
+    session.add_all([old_active, recent_active, old_trashed])
+    session.commit()
+    recompute_comment_count(session, post.id)
+    session.commit()
+    session.refresh(post)
+    assert post.comment_count == 2
+
+    assert archive_stale_comments(session, now, 0) == 0
+    assert archive_stale_comments(session, now, 90) == 1
+
+    session.refresh(post)
+    session.refresh(old_active)
+    session.refresh(recent_active)
+    session.refresh(old_trashed)
+    assert post.comment_count == 1
+    assert old_active.archived_at is not None
+    assert recent_active.archived_at is None
+    assert old_trashed.archived_at is None
+
+
+def test_purge_expired_trash_and_disabled_zero(session: Session) -> None:
+    post = _make_post(session)
+    now = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+    expired = PostComment(
+        post_id=post.id,
+        visitor_hash="1" * 64,
+        author_name="OldTrash",
+        body="Expired",
+        deleted_at=now - timedelta(days=35),
+        deleted_by="admin",
+    )
+    recent = PostComment(
+        post_id=post.id,
+        visitor_hash="2" * 64,
+        author_name="NewTrash",
+        body="Recent",
+        deleted_at=now - timedelta(days=5),
+        deleted_by="visitor",
+    )
+    active = PostComment(
+        post_id=post.id,
+        visitor_hash="3" * 64,
+        author_name="Active",
+        body="Active",
+    )
+    session.add_all([expired, recent, active])
+    session.commit()
+    for c in (expired, recent, active):
+        session.refresh(c)
+
+    assert purge_expired_trash(session, now, 0) == 0
+    assert purge_expired_trash(session, now, 30) == 1
+
+    assert session.get(PostComment, expired.id) is None
+    assert session.get(PostComment, recent.id) is not None
+    assert session.get(PostComment, active.id) is not None
