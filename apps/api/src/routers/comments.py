@@ -10,13 +10,20 @@ from auth import is_admin_authenticated, require_admin
 from comments import (
     DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
+    apply_bulk_comment_action,
     approve_comment,
+    archive_comment,
+    archive_stale_comments,
     create_author_comment,
     create_guest_comment,
-    delete_comment_and_recompute,
+    empty_trash,
     list_admin_comments,
     list_public_comments,
+    permanently_delete_comment,
+    purge_expired_trash,
+    restore_comment,
     send_moderation_alert,
+    soft_delete_comment,
     to_admin_comment_read,
     to_comment_read,
     update_own_comment,
@@ -28,13 +35,17 @@ from engagement import VISITOR_ID_PATTERN, hash_visitor_id
 from models import (
     AdminCommentListResponse,
     AdminCommentRead,
+    BulkCommentActionRequest,
+    BulkCommentActionResponse,
     CommentCreate,
     CommentListResponse,
     CommentRead,
     CommentUpdate,
     Post,
     PostComment,
+    TrashPurgeResponse,
     User,
+    utcnow,
 )
 from security import decode_access_token
 
@@ -110,6 +121,17 @@ def _get_post_comment(session: Session, post: Post, comment_id: int) -> PostComm
     return comment
 
 
+def _get_comment_with_post(session: Session, comment_id: int) -> tuple[PostComment, Post]:
+    """Fetch a comment and its parent post or raise 404."""
+    comment = session.get(PostComment, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+    post = session.get(Post, comment.post_id)
+    if post is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+    return comment, post
+
+
 @router.get("/api/posts/{slug}/comments", response_model=CommentListResponse)
 async def get_post_comments(
     slug: str,
@@ -123,6 +145,8 @@ async def get_post_comments(
 ) -> CommentListResponse:
     """List approved comments for a published post plus the caller's own pending comments."""
     post = _get_published_post(session, slug)
+    if archive_stale_comments(session, utcnow(), get_settings(request).comment_archive_after_days) > 0:
+        session.refresh(post)
     visitor_hash = _optional_visitor_hash(request, x_visitor_id)
     is_admin = is_admin_authenticated(request, credentials)
     admin_name: Optional[str] = None
@@ -206,6 +230,8 @@ async def edit_own_comment(
     post = _get_published_post(session, slug)
     visitor_hash = _require_visitor_hash(request, x_visitor_id)
     comment = _get_post_comment(session, post, comment_id)
+    if comment.deleted_at is not None or comment.archived_at is not None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
 
     updated, needs_alert = update_own_comment(session, post, comment, visitor_hash, payload.body)
     if needs_alert:
@@ -229,6 +255,8 @@ async def delete_own_comment(
     post = _get_published_post(session, slug)
     visitor_hash = _require_visitor_hash(request, x_visitor_id)
     comment = _get_post_comment(session, post, comment_id)
+    if comment.deleted_at is not None or comment.archived_at is not None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
 
     if comment.is_author or comment.visitor_hash != visitor_hash:
         raise HTTPException(
@@ -236,7 +264,7 @@ async def delete_own_comment(
             detail="You can only delete your own comments.",
         )
 
-    delete_comment_and_recompute(session, comment)
+    soft_delete_comment(session, comment, "visitor")
     return Response(
         status_code=status.HTTP_204_NO_CONTENT,
         headers={"Cache-Control": PRIVATE_NO_STORE},
@@ -245,16 +273,46 @@ async def delete_own_comment(
 
 @router.get("/api/comments", response_model=AdminCommentListResponse)
 async def admin_list_comments(
+    request: Request,
     response: Response,
     session: Annotated[Session, Depends(get_session)],
     _admin: Annotated[None, Depends(require_admin)],
-    status_filter: Annotated[Literal["pending", "approved", "all"], Query(alias="status")] = "pending",
+    status_filter: Annotated[
+        Literal["pending", "approved", "archived", "trash", "all"], Query(alias="status")
+    ] = "pending",
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> AdminCommentListResponse:
-    """List comments for the admin moderation queue."""
+    """List comments for the admin moderation queue after running retention sweeps."""
+    settings = get_settings(request)
+    now = utcnow()
+    archive_stale_comments(session, now, settings.comment_archive_after_days)
+    purge_expired_trash(session, now, settings.comment_trash_retention_days)
     response.headers["Cache-Control"] = PRIVATE_NO_STORE
     return list_admin_comments(session, status_filter, limit=limit, offset=offset)
+
+
+@router.post("/api/comments/bulk", response_model=BulkCommentActionResponse)
+async def admin_bulk_comments(
+    payload: BulkCommentActionRequest,
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+    _admin: Annotated[None, Depends(require_admin)],
+) -> BulkCommentActionResponse:
+    """Apply a bulk moderation or lifecycle action to selected comment IDs."""
+    response.headers["Cache-Control"] = PRIVATE_NO_STORE
+    return apply_bulk_comment_action(session, payload.ids, payload.action)
+
+
+@router.delete("/api/comments/trash", response_model=TrashPurgeResponse)
+async def admin_empty_trash(
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+    _admin: Annotated[None, Depends(require_admin)],
+) -> TrashPurgeResponse:
+    """Permanently delete all comments currently in Trash."""
+    response.headers["Cache-Control"] = PRIVATE_NO_STORE
+    return TrashPurgeResponse(deleted_count=empty_trash(session))
 
 
 @router.post("/api/comments/{comment_id}/approve", response_model=AdminCommentRead)
@@ -264,17 +322,48 @@ async def admin_approve_comment(
     session: Annotated[Session, Depends(get_session)],
     _admin: Annotated[None, Depends(require_admin)],
 ) -> AdminCommentRead:
-    """Approve a pending comment and recompute its post's comment_count."""
-    comment = session.get(PostComment, comment_id)
-    if comment is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
-    post = session.get(Post, comment.post_id)
-    if post is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
-
+    """Approve an active pending comment and recompute its post's comment_count."""
+    comment, post = _get_comment_with_post(session, comment_id)
     approved = approve_comment(session, comment)
+    session.refresh(post)
     response.headers["Cache-Control"] = PRIVATE_NO_STORE
-    return to_admin_comment_read(approved, post.slug, post.title)
+    return to_admin_comment_read(
+        approved, post.slug, post.title, post_comment_count=post.comment_count
+    )
+
+
+@router.post("/api/comments/{comment_id}/archive", response_model=AdminCommentRead)
+async def admin_archive_comment(
+    comment_id: int,
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+    _admin: Annotated[None, Depends(require_admin)],
+) -> AdminCommentRead:
+    """Archive a non-trashed comment and recompute its post's comment_count."""
+    comment, post = _get_comment_with_post(session, comment_id)
+    archived = archive_comment(session, comment)
+    session.refresh(post)
+    response.headers["Cache-Control"] = PRIVATE_NO_STORE
+    return to_admin_comment_read(
+        archived, post.slug, post.title, post_comment_count=post.comment_count
+    )
+
+
+@router.post("/api/comments/{comment_id}/restore", response_model=AdminCommentRead)
+async def admin_restore_comment(
+    comment_id: int,
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+    _admin: Annotated[None, Depends(require_admin)],
+) -> AdminCommentRead:
+    """Restore an archived or trashed comment to its prior moderation status."""
+    comment, post = _get_comment_with_post(session, comment_id)
+    restored = restore_comment(session, comment)
+    session.refresh(post)
+    response.headers["Cache-Control"] = PRIVATE_NO_STORE
+    return to_admin_comment_read(
+        restored, post.slug, post.title, post_comment_count=post.comment_count
+    )
 
 
 @router.delete("/api/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -283,12 +372,30 @@ async def admin_delete_comment(
     session: Annotated[Session, Depends(get_session)],
     _admin: Annotated[None, Depends(require_admin)],
 ) -> Response:
-    """Delete any comment (admin moderation) and recompute comment_count."""
+    """Move any non-trashed comment to Trash and recompute comment_count."""
     comment = session.get(PostComment, comment_id)
     if comment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
 
-    delete_comment_and_recompute(session, comment)
+    soft_delete_comment(session, comment, "admin")
+    return Response(
+        status_code=status.HTTP_204_NO_CONTENT,
+        headers={"Cache-Control": PRIVATE_NO_STORE},
+    )
+
+
+@router.delete("/api/comments/{comment_id}/permanent", status_code=status.HTTP_204_NO_CONTENT)
+async def admin_permanently_delete_comment(
+    comment_id: int,
+    session: Annotated[Session, Depends(get_session)],
+    _admin: Annotated[None, Depends(require_admin)],
+) -> Response:
+    """Permanently delete a trashed comment from D1."""
+    comment = session.get(PostComment, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+
+    permanently_delete_comment(session, comment)
     return Response(
         status_code=status.HTTP_204_NO_CONTENT,
         headers={"Cache-Control": PRIVATE_NO_STORE},
