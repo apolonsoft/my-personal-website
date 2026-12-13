@@ -9,6 +9,7 @@ export interface BlogPostData {
 	category: string;
 	heroImage: string;
 	imageAlt: string;
+	commentsEnabled: boolean;
 	stats: EngagementStats;
 }
 
@@ -29,10 +30,12 @@ function mapApiPost(locals: App.Locals | undefined, post: ApiPost): BlogPostItem
 			category: post.category,
 			heroImage: resolveImageUrl(locals, post.hero_image_url),
 			imageAlt: post.image_alt,
+			commentsEnabled: post.comments_enabled ?? true,
 			stats: {
 				views: post.view_count ?? 0,
 				likes: post.like_count ?? 0,
 				dislikes: post.dislike_count ?? 0,
+				comments: post.comment_count ?? 0,
 			},
 		},
 		body: post.content,
