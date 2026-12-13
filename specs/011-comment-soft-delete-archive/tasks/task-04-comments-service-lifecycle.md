@@ -1,6 +1,6 @@
 ### Task 04: Comments service lifecycle operations, sweeps & unit tests
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/api/src/comments.py` so public queries and `recompute_comment_count` exclude trashed and archived comments, replace hard-delete behavior with `soft_delete_comment`, add `archive_comment`, `restore_comment`, `permanently_delete_comment`, `empty_trash`, `apply_bulk_comment_action`, `archive_stale_comments`, and `purge_expired_trash`, and add unit tests in `apps/api/tests/test_comments_service.py`.
