@@ -1,6 +1,6 @@
 ### Task 10: Admin comments moderation BFF routes
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create authenticated Studio Admin BFF routes `apps/web/src/pages/api/cms/comments.ts` (`GET`) and `apps/web/src/pages/api/cms/comments/[id].ts` (`POST` approve, `DELETE`) proxying to `apps/api` and purging edge cache after moderation actions.
