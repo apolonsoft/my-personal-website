@@ -6,7 +6,7 @@
 Spec: [../spec.md](../spec.md) · Plan: [../plan.md](../plan.md)
 
 ## Preparatory Refactor
-- [ ] **Task 01**: [Refactor — extract shared `to_admin_comment_read` mapper](./task-01-refactor-admin-comment-mapper.md) *(zero functional change)*
+- [x] **Task 01**: [Refactor — extract shared `to_admin_comment_read` mapper](./task-01-refactor-admin-comment-mapper.md) *(zero functional change)*
 
 ## Backend (`apps/api`)
 - [ ] **Task 02**: [Comment lifecycle models, schemas & retention config](./task-02-comment-lifecycle-models-and-config.md)

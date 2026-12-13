@@ -140,6 +140,26 @@ def to_comment_read(comment: PostComment, visitor_hash: Optional[str]) -> Commen
     )
 
 
+def to_admin_comment_read(
+    comment: PostComment, post_slug: str, post_title: str
+) -> AdminCommentRead:
+    """Convert a PostComment row and post metadata to AdminCommentRead."""
+    assert comment.id is not None
+    return AdminCommentRead(
+        id=comment.id,
+        post_id=comment.post_id,
+        post_slug=post_slug,
+        post_title=post_title,
+        author_name=comment.author_name,
+        body=comment.body,
+        is_author=comment.is_author,
+        status=comment.status,  # type: ignore[arg-type]
+        created_at=comment.created_at,
+        updated_at=comment.updated_at,
+        edited_at=comment.edited_at,
+    )
+
+
 def list_public_comments(
     session: Session,
     post: Post,
@@ -318,19 +338,7 @@ def list_admin_comments(
     ).all()
     has_more = len(rows) > limit
     items = [
-        AdminCommentRead(
-            id=comment.id,  # type: ignore[arg-type]
-            post_id=comment.post_id,
-            post_slug=post_slug,
-            post_title=post_title,
-            author_name=comment.author_name,
-            body=comment.body,
-            is_author=comment.is_author,
-            status=comment.status,  # type: ignore[arg-type]
-            created_at=comment.created_at,
-            updated_at=comment.updated_at,
-            edited_at=comment.edited_at,
-        )
+        to_admin_comment_read(comment, post_slug, post_title)
         for comment, post_slug, post_title in rows[:limit]
     ]
     return AdminCommentListResponse(

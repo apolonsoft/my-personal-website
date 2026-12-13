@@ -1,6 +1,6 @@
 ### Task 01: Refactor — extract shared `to_admin_comment_read` mapper
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Both `list_admin_comments` in `apps/api/src/comments.py` and `admin_approve_comment` in `apps/api/src/routers/comments.py` manually construct `AdminCommentRead(...)` field by field. Extract a shared `to_admin_comment_read(comment: PostComment, post_slug: str, post_title: str) -> AdminCommentRead` helper in `apps/api/src/comments.py` and reuse it in both places with zero functional changes.
