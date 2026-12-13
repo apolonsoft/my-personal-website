@@ -1,5 +1,6 @@
-import { Suspense, lazy, useState } from "react";
-import type { AdminProfile, ApiPost } from "../../lib/api";
+import { Suspense, lazy, useEffect, useState } from "react";
+import type { AdminProfile, ApiAdminCommentList, ApiPost } from "../../lib/api";
+import CommentsModeration from "./CommentsModeration";
 import ProfileEditor from "./ProfileEditor";
 
 const PostEditorModal = lazy(() => import("./PostEditorModal"));
@@ -15,10 +16,38 @@ export default function AdminDashboard({
 }: AdminDashboardProps) {
 	const [posts, setPosts] = useState<ApiPost[]>(initialPosts);
 	const [profile, setProfile] = useState<AdminProfile>(initialProfile);
-	const [activeTab, setActiveTab] = useState<"posts" | "profile">("posts");
+	const [activeTab, setActiveTab] = useState<"posts" | "comments" | "profile">("posts");
+	const [pendingCommentsCount, setPendingCommentsCount] = useState<number | null>(null);
 	const [editingPost, setEditingPost] = useState<ApiPost | null | undefined>(undefined);
 	const [busySlug, setBusySlug] = useState<string | null>(null);
 	const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+	useEffect(() => {
+		let ignore = false;
+		fetch("/api/cms/comments?status=pending&limit=1")
+			.then((res) => (res.ok ? (res.json() as Promise<ApiAdminCommentList>) : null))
+			.then((data) => {
+				if (!ignore && data) {
+					setPendingCommentsCount(data.pending_count);
+				}
+			})
+			.catch(() => {
+				// Ignore non-critical badge fetch failure on mount.
+			});
+		return () => {
+			ignore = true;
+		};
+	}, []);
+
+	function handlePostCommentCountDelta(postId: number, delta: number) {
+		setPosts((prev) =>
+			prev.map((post) =>
+				post.id === postId
+					? { ...post, comment_count: Math.max(0, (post.comment_count ?? 0) + delta) }
+					: post,
+			),
+		);
+	}
 
 	async function handleLogout() {
 		await fetch("/api/session/logout", { method: "POST" });
@@ -97,6 +126,17 @@ export default function AdminDashboard({
 						}`}
 					>
 						Posts ({posts.length})
+					</button>
+					<button
+						type="button"
+						onClick={() => setActiveTab("comments")}
+						className={`cursor-pointer rounded-md px-4 py-1.5 ${
+							activeTab === "comments" ? "bg-studio-ink text-white" : "text-studio-ink"
+						}`}
+					>
+						{pendingCommentsCount !== null
+							? `Comments (${pendingCommentsCount})`
+							: "Comments"}
 					</button>
 					<button
 						type="button"
@@ -187,6 +227,11 @@ export default function AdminDashboard({
 							))}
 						</ul>
 					)
+				) : activeTab === "comments" ? (
+					<CommentsModeration
+						onPendingCountChange={setPendingCommentsCount}
+						onPostCountDelta={handlePostCommentCountDelta}
+					/>
 				) : (
 					<ProfileEditor
 						initialProfile={profile}
