@@ -80,4 +80,57 @@
 	.article-body pre .token.doctype,
 	.article-body pre .token.cdata { color: #57606a; }
 	.article-body blockquote { padding-left: 1.25rem; border-left: 2px solid; }
+
+	.article-body .table-scroll {
+		width: 100%;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		border: 1px solid rgb(26 26 26 / 0.14);
+		border-radius: 12px;
+		background: #ffffff;
+	}
+	.article-body table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.95rem;
+		line-height: 1.5;
+		text-align: left;
+	}
+	.article-body thead { background: var(--color-cream-paper); }
+	.article-body th,
+	.article-body td {
+		padding: 0.75rem 1rem;
+		vertical-align: top;
+		border-bottom: 1px solid rgb(26 26 26 / 0.12);
+	}
+	.article-body th {
+		font-weight: 600;
+		color: var(--color-studio-ink);
+		border-bottom-color: rgb(26 26 26 / 0.22);
+	}
+	.article-body tbody tr:last-child td { border-bottom: 0; }
+	.article-body th[align="left"], .article-body td[align="left"] { text-align: left; }
+	.article-body th[align="center"], .article-body td[align="center"] { text-align: center; }
+	.article-body th[align="right"], .article-body td[align="right"] { text-align: right; }
+
+	.article-body .mermaid-diagram {
+		max-width: 100%;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		padding: 1.25rem;
+		border: 1px solid rgb(26 26 26 / 0.14);
+		border-radius: 12px;
+		background: #ffffff;
+	}
+	.article-body .mermaid-diagram pre {
+		margin: 0;
+		padding: 0;
+		background: transparent;
+		border-radius: 0;
+	}
+	.article-body .mermaid-diagram svg {
+		display: block;
+		height: auto;
+		margin-inline: auto;
+	}
 }

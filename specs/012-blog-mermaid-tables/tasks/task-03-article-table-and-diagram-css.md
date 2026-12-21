@@ -1,6 +1,6 @@
 ### Task 03: Add editorial table & diagram CSS
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Add `.article-body` styles in `apps/web/src/styles/global.css` for `.table-scroll`, `table`, `thead`, `tbody`, `tr`, `th`, `td` (including explicit `align` rules), and `.mermaid-diagram` (including fallback `pre` reset and `svg` layout) aligned with `DESIGN.md`.
