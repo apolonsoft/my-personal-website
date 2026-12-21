@@ -1,6 +1,6 @@
 ### Task 04: Create shared lazy-loaded Mermaid client module
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/lib/mermaid-client.ts`, a browser-only helper shared by published blog posts and Studio Admin Preview that lazily imports `mermaid` v11 only when unrendered `.mermaid-diagram` placeholders exist, renders them with the `DESIGN.md` light theme under `securityLevel: "strict"` and `suppressErrorRendering: true`, preserves intrinsic horizontal sizing, and isolates per-diagram errors cleanly.
