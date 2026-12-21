@@ -1,6 +1,6 @@
 ### Task 02: Intercept Mermaid fences & wrap/sanitize GFM tables
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `renderPostMarkdown` in `apps/web/src/lib/render-post-markdown.ts` to intercept ```` ```mermaid ```` fenced blocks before Prism highlighting, wrap rendered GFM tables in a horizontal scroll container, and preserve validated `left`/`center`/`right` column alignment while keeping existing sanitization strict.

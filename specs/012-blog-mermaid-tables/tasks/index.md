@@ -7,7 +7,7 @@ Branch: `feat/blog-mermaid-tables` · Worktree: `/home/ahmad/projects/my-persona
 | ID | Task | Status | Files |
 | --- | --- | --- | --- |
 | Task 01 | [Add `mermaid` dependency to `apps/web`](./task-01-mermaid-dependency.md) | Completed | `apps/web/package.json`, `package-lock.json` |
-| Task 02 | [Intercept Mermaid fences & wrap/sanitize GFM tables](./task-02-markdown-mermaid-and-tables.md) | Pending | `apps/web/src/lib/render-post-markdown.ts` |
+| Task 02 | [Intercept Mermaid fences & wrap/sanitize GFM tables](./task-02-markdown-mermaid-and-tables.md) | Completed | `apps/web/src/lib/render-post-markdown.ts` |
 | Task 03 | [Add editorial table & diagram CSS](./task-03-article-table-and-diagram-css.md) | Pending | `apps/web/src/styles/global.css` |
 | Task 04 | [Create shared lazy-loaded Mermaid client module](./task-04-mermaid-client-renderer.md) | Pending | `apps/web/src/lib/mermaid-client.ts` |
 | Task 05 | [Mount conditional Mermaid loader on published posts](./task-05-public-post-mermaid-loader.md) | Pending | `apps/web/src/components/MermaidRenderer.astro`, `apps/web/src/pages/blog/[...slug].astro` |
