@@ -21,6 +21,7 @@
 		"@types/react-dom": "^19.3.0",
 		"astro": "5.16.9",
 		"marked": "^18.3.0",
+		"mermaid": "^11.17.2",
 		"prismjs": "1.30.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
