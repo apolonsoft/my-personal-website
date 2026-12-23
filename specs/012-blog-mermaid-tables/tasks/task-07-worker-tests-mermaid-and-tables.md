@@ -1,6 +1,6 @@
 ### Task 07: Add Worker fixture & tests for Mermaid and tables
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Extend `apps/web/tests/fixtures/blog-api.mjs` with a deterministic post containing Mermaid diagrams (including the `anonic-testrun-01-overview` `flowchart LR`), indented Mermaid code, mixed Prism fences, and GFM tables (including alignment markers and unsafe HTML), then create `apps/web/tests/blog-mermaid-tables.test.mjs` to exercise the real built Astro Worker routes.
