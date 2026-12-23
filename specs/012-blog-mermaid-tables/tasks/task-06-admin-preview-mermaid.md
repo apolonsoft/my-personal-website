@@ -1,6 +1,6 @@
 ### Task 06: Wire Mermaid rendering & warnings into Preview
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Update `apps/web/src/components/admin/PostEditorModal.tsx` to enhance `.mermaid-diagram` blocks in the **Preview** tab using the shared `renderMermaidDiagrams` helper, cancel stale async renders on rapid edits/tab switches, and display non-blocking author-only Mermaid diagram warnings when syntax errors occur.
