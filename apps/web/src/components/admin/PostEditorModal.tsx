@@ -1,6 +1,7 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ApiPost, ImageUploadResult } from "../../lib/api";
 import { formatCountLabel } from "../../lib/engagement";
+import type { MermaidRenderError } from "../../lib/mermaid-client";
 import type { RenderedPost } from "../../lib/render-post-markdown";
 
 interface PostEditorModalProps {
@@ -39,6 +40,8 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 	const [preview, setPreview] = useState<RenderedPost | null>(null);
 	const [previewLoading, setPreviewLoading] = useState(false);
 	const [previewError, setPreviewError] = useState<string | null>(null);
+	const [mermaidErrors, setMermaidErrors] = useState<MermaidRenderError[]>([]);
+	const previewContainerRef = useRef<HTMLDivElement | null>(null);
 	const [uploading, setUploading] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -48,6 +51,7 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 			setPreview(null);
 			setPreviewError(null);
 			setPreviewLoading(false);
+			setMermaidErrors([]);
 			return;
 		}
 
@@ -56,6 +60,7 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 		setPreview(null);
 		setPreviewError(null);
 		setPreviewLoading(true);
+		setMermaidErrors([]);
 
 		(async () => {
 			try {
@@ -96,6 +101,39 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 			controller.abort();
 		};
 	}, [tab, content]);
+
+	useEffect(() => {
+		if (import.meta.env.SSR || tab !== "preview" || !preview || !previewContainerRef.current) {
+			setMermaidErrors([]);
+			return;
+		}
+
+		const controller = new AbortController();
+		let active = true;
+		setMermaidErrors([]);
+
+		void import("../../lib/mermaid-client")
+			.then(({ renderMermaidDiagrams }) => {
+				if (!active || controller.signal.aborted || !previewContainerRef.current) {
+					return [];
+				}
+				// Cloudflare Workers types augment Element.append, colliding with DOM ParentNode
+				return renderMermaidDiagrams(
+					previewContainerRef.current as unknown as ParentNode,
+					{ signal: controller.signal },
+				);
+			})
+			.then((errors) => {
+				if (active && !controller.signal.aborted) {
+					setMermaidErrors(errors);
+				}
+			});
+
+		return () => {
+			active = false;
+			controller.abort();
+		};
+	}, [tab, preview]);
 
 	function handleTitleChange(value: string) {
 		setTitle(value);
@@ -419,6 +457,22 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 										</ul>
 									</div>
 								)}
+								{mermaidErrors.length > 0 && (
+									<div
+										role="status"
+										aria-live="polite"
+										className="rounded-lg border border-studio-ink/20 bg-powder-blue/30 px-4 py-3 text-sm text-studio-ink"
+									>
+										<p className="font-medium">Mermaid diagram warnings:</p>
+										<ul className="mt-1 list-disc space-y-0.5 pl-5">
+											{mermaidErrors.map((err) => (
+												<li key={err.diagram}>
+													Diagram {err.diagram}: {err.message} (rendered as raw code fallback).
+												</li>
+											))}
+										</ul>
+									</div>
+								)}
 								{previewLoading ? (
 									<div
 										role="status"
@@ -438,6 +492,7 @@ export default function PostEditorModal({ post, onClose, onSaved }: PostEditorMo
 									</div>
 								) : (
 									<div
+										ref={previewContainerRef}
 										className="article-body min-h-[16rem] rounded-lg border border-studio-ink/25 bg-white p-5"
 										dangerouslySetInnerHTML={{
 											__html: preview?.html || "<p><em>Nothing to preview yet.</em></p>",
