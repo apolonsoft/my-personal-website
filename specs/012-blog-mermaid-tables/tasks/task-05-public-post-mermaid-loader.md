@@ -1,6 +1,6 @@
 ### Task 05: Mount conditional Mermaid loader on published posts
 
-- [ ] Pending
+- [x] Completed
 
 **Description**
 Create `apps/web/src/components/MermaidRenderer.astro` and conditionally mount it in `apps/web/src/pages/blog/[...slug].astro` only when the rendered HTML contains at least one `.mermaid-diagram` placeholder.

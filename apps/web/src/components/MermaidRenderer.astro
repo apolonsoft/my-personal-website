@@ -1,0 +1,11 @@
+---
+---
+
+<script>
+	import { renderMermaidDiagrams } from "../lib/mermaid-client";
+
+	const articleBody = document.querySelector(".article-body");
+	if (articleBody) {
+		void renderMermaidDiagrams(articleBody);
+	}
+</script>

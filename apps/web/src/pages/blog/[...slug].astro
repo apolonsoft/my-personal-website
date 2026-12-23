@@ -1,6 +1,7 @@
 ---
 import Page from "../../layouts/Page.astro";
 import BlogPost from "../../layouts/BlogPost.astro";
+import MermaidRenderer from "../../components/MermaidRenderer.astro";
 import { profile } from "../../constants";
 import { getPostBySlug } from "../../lib/posts";
 import { renderPostMarkdown } from "../../lib/render-post-markdown";
@@ -15,11 +16,13 @@ if (!post) {
 }
 
 const htmlContent = post ? renderPostMarkdown(post.body).html : "";
+const hasMermaid = htmlContent.includes('class="mermaid-diagram"');
 ---
 
 {post ? (
 	<BlogPost slug={post.id} {...post.data}>
 		<Fragment set:html={htmlContent} />
+		{hasMermaid && <MermaidRenderer />}
 	</BlogPost>
 ) : (
 	<Page
