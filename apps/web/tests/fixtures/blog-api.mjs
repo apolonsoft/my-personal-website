@@ -64,6 +64,45 @@ export const mixedMarkdown = [
 	"```",
 ].join("\n");
 
+export const mermaidAndTablesMarkdown = [
+	"# Mermaid and Tables",
+	"",
+	"```mermaid",
+	"flowchart LR",
+	'    H["Human (Terminal)"] --> M["Background Testrun Manager"]',
+	'    A["AI Coding Agent (MCP)"] --> M',
+	'    CI["CI Pipeline (--json / suite run)"] --> M',
+	'    M --> IOS["iOS Simulator & iPhone"]',
+	'    M --> AND["Android Emulator & Device"]',
+	'    M --> BR["Chrome, Firefox & WebKit"]',
+	'    M --> CLI["CLIs, TUIs & MCP Servers"]',
+	'    M --> EV["Evidence & Diagnostics"]',
+	"```",
+	"",
+	'```MERMAID title="extra"',
+	"sequenceDiagram",
+	"    Alice->>Bob: <hello> & bye",
+	"```",
+	"",
+	"    flowchart TD",
+	"      X --> Y",
+	"",
+	"```",
+	"untagged block",
+	"```",
+	"",
+	"```js",
+	'const ok = "yes";',
+	"```",
+	"",
+	"| Capability | Target | Notes |",
+	"|:-----------|:------:|------:|",
+	"| **Mobile** | `iOS & Android` | *Fast* [docs](https://example.com) |",
+	"| CLI | `TUI` | `capabilities` -> `report` |",
+	"",
+	'<table><tr><th align="justify" style="color:red" onclick="alert(1)">Bad</th><td align="RIGHT" style="font-size:1px">Ok</td></tr></table><script>alert(1)</script>',
+].join("\n");
+
 const FIXTURE_DATE = "2026-01-01T00:00:00Z";
 
 function makePost(id, slug, title, content) {
@@ -87,6 +126,10 @@ function makePost(id, slug, title, content) {
 const POSTS = new Map([
 	["highlight-sample", makePost(1, "highlight-sample", "Highlight Sample", sampleMarkdown)],
 	["mixed-fences", makePost(2, "mixed-fences", "Mixed Fences", mixedMarkdown)],
+	[
+		"mermaid-and-tables",
+		makePost(3, "mermaid-and-tables", "Mermaid and Tables", mermaidAndTablesMarkdown),
+	],
 ]);
 
 function makeProfile(role) {
